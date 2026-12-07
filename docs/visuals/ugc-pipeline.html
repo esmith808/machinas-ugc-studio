@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1600, initial-scale=1">
+<title>UGC Studio pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F4F4F5;
+    --paper-2: #EFEFF2;
+    --card: #FFFFFF;
+    --ink: #111111;
+    --muted: #6B6B6B;
+    --soft: #A0A0A8;
+    --rule: #D9D9DE;
+    --rule-solid: #C4C4CA;
+    --accent: #F93332;
+    --accent-tint: rgba(249,51,50,0.10);
+    --highlight: rgba(249,51,50,0.16);
+    --tint-solid: #FEEBEB;
+    --bar: #C4C4CA;
+    --bar-2: #E4E4E8;
+    --on-accent: #FFFFFF;
+  }
+  html[data-theme="dark"] {
+    --paper: #131316;
+    --paper-2: #1E1E22;
+    --card: #1A1A1E;
+    --ink: #F4F4F5;
+    --muted: #A6A6AE;
+    --soft: #7C7C84;
+    --rule: #2E2E34;
+    --rule-solid: #3C3C44;
+    --accent: #F93332;
+    --accent-tint: rgba(249,51,50,0.16);
+    --highlight: rgba(249,51,50,0.32);
+    --tint-solid: #2E1A1C;
+    --bar: #4A4A52;
+    --bar-2: #2E2E34;
+    --on-accent: #FFFFFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1600px; height: 900px; overflow: hidden; background: var(--paper); }
+  body { color: var(--ink); font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+  #stage { position: relative; width: 1600px; height: 900px; background: var(--paper); }
+
+  mark {
+    color: inherit;
+    background-color: transparent;
+    background-image: linear-gradient(var(--highlight), var(--highlight));
+    background-size: 100% 48%;
+    background-position: 0 88%;
+    background-repeat: no-repeat;
+    padding: 0 4px;
+    margin: 0 -4px;
+    border-radius: 2px;
+  }
+
+  /* title block */
+  .eyebrow { position: absolute; left: 48px; top: 36px; height: 16px; display: flex; align-items: center; gap: 8px; font-family: 'Geist Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+  .eyebrow i { width: 8px; height: 8px; background: var(--accent); border-radius: 2px; }
+  h1 { position: absolute; left: 48px; top: 60px; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 48px; line-height: 60px; letter-spacing: -0.03em; color: var(--ink); white-space: nowrap; }
+  .legend { position: absolute; right: 48px; top: 36px; height: 16px; display: flex; align-items: center; gap: 20px; font-family: 'Geist Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .legend span { display: flex; align-items: center; gap: 8px; }
+
+  /* wires */
+  #wires { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; z-index: 0; }
+  .w-acc { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .w-mut { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+  .w-loop { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 5; }
+  .m-acc { fill: var(--accent); }
+  .m-mut { fill: var(--muted); }
+  .f-paper { fill: var(--paper); }
+  .f-hl { fill: var(--highlight); }
+  .t-lab { font-family: 'Geist Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.12em; fill: var(--muted); }
+  .t-lab.a { fill: var(--accent); }
+
+  /* stage headers + lane labels */
+  .sh { position: absolute; top: 148px; width: 212px; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 6px; border: 1px solid var(--rule); border-radius: 6px; background: var(--card); z-index: 1; }
+  .sh.f { border: 1.5px solid var(--accent); background: var(--tint-solid); }
+  .num { width: 28px; height: 20px; flex: none; border-radius: 4px; background: var(--paper-2); border: 1px solid var(--rule); font-family: 'Geist Mono', monospace; font-size: 12px; font-weight: 600; color: var(--ink); display: flex; align-items: center; justify-content: center; }
+  .sh.f .num { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .sn { font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; }
+  .sh .ic { margin-left: auto; }
+  .corner { position: absolute; left: 48px; top: 148px; width: 88px; height: 32px; display: flex; align-items: center; justify-content: center; font-family: 'Geist Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; color: var(--soft); }
+  .lane { position: absolute; left: 48px; width: 88px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 1px dashed var(--rule-solid); border-radius: 8px; z-index: 1; font-family: 'Geist Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: var(--muted); }
+  .lane.e { border: 1.5px solid var(--accent); color: var(--accent); background: var(--card); }
+
+  /* cards */
+  .card { position: absolute; width: 212px; z-index: 1; background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; }
+  .card.focal { background: var(--tint-solid); border: 1.5px solid var(--accent); }
+  .hd { height: 28px; flex: none; display: flex; align-items: center; gap: 8px; }
+  .ttl { font-family: 'Inter', sans-serif; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+
+  .ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
+  .ic.s { width: 16px; height: 16px; stroke-width: 2; }
+  .ic.a { color: var(--accent); }
+  .ibox { width: 28px; height: 28px; flex: none; border-radius: 6px; border: 1px solid var(--rule); background: var(--paper-2); display: flex; align-items: center; justify-content: center; }
+  .ibox.a { border-color: var(--accent); background: var(--tint-solid); }
+  .focal .ibox.a { background: var(--card); }
+
+  .chip { height: 24px; padding: 0 8px; display: inline-flex; align-items: center; gap: 6px; border-radius: 4px; border: 1px solid var(--rule); background: var(--paper-2); font-family: 'Geist Mono', monospace; font-size: 12px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+  .chip .r { color: var(--accent); }
+  .chip.sm { height: 20px; padding: 0 6px; font-size: 11px; }
+  .chip.a { border-color: var(--accent); background: var(--tint-solid); color: var(--accent); }
+  .focal .chip.a { background: var(--card); }
+  .chips { display: flex; gap: 4px; flex-wrap: nowrap; }
+
+  .lbl { font-family: 'Inter', sans-serif; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .lbl.n { font-weight: 500; }
+  .lbl.sm { font-size: 12px; line-height: 16px; }
+  .mono { font-family: 'Geist Mono', monospace; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .mono.a { color: var(--accent); }
+
+  .rows { display: flex; flex-direction: column; gap: 4px; }
+  .row { height: 24px; display: flex; align-items: center; gap: 8px; }
+  .row .ic { width: 18px; height: 18px; }
+
+  .tiles { display: grid; gap: 4px; }
+  .tiles.t3 { grid-template-columns: 1fr 1fr 1fr; }
+  .tiles.t2 { grid-template-columns: 1fr 1fr; }
+  .tile { border-radius: 6px; border: 1px solid var(--rule); background: var(--paper-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  .tile.a { border-color: var(--accent); background: var(--tint-solid); }
+  .big { font-family: 'Space Grotesk', sans-serif; font-size: 32px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
+  .big.a { color: var(--accent); }
+
+  .box { border-radius: 6px; border: 1px solid var(--rule); background: var(--paper-2); display: flex; align-items: center; gap: 8px; padding: 0 8px; }
+  .box.a { border-color: var(--accent); background: var(--tint-solid); }
+
+  /* svg drawing classes */
+  .d-ink { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .d-mut { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .d-soft { fill: none; stroke: var(--soft); stroke-width: 1.5; stroke-linecap: round; }
+  .d-dash { fill: none; stroke: var(--soft); stroke-width: 1; stroke-dasharray: 3 3; }
+  .d-acc { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .d-rule { fill: var(--card); stroke: var(--rule-solid); stroke-width: 1; }
+  .f-card { fill: var(--card); }
+  .f-p2 { fill: var(--paper-2); stroke: var(--rule); stroke-width: 1; }
+  .f-bar { fill: var(--bar); }
+  .f-bar2 { fill: var(--bar-2); }
+  .f-acc { fill: var(--accent); }
+  .f-tint { fill: var(--tint-solid); stroke: var(--accent); stroke-width: 1.5; }
+  .f-atint { fill: var(--accent-tint); }
+  .t-m { font-family: 'Geist Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: 0.1em; fill: var(--muted); }
+  .t-m.a { fill: var(--accent); }
+  .t-x { font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 500; fill: var(--muted); }
+
+  /* bottom strip */
+  .kc { position: absolute; top: 792px; height: 60px; width: 452px; z-index: 1; display: flex; align-items: center; gap: 12px; padding: 0 16px 0 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); }
+  .kc .ttl { font-size: 16px; }
+  .kc .end { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+  .sq { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--accent); background: var(--tint-solid); }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- icon symbols (decorative) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6-6.5-6-11a6 6 0 0 1 12 0c0 4.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 7.2L21 12l-7.2 1.8L12 21l-1.8-7.2L3 12l7.2-1.8z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 11v2M7 8v8M11 4v16M15 8v8M19 10v4"/></symbol>
+    <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></symbol>
+    <symbol id="i-lines" viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h10M4 18h12"/></symbol>
+    <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+    <symbol id="i-sofa" viewBox="0 0 24 24"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 11h18v6H3zM5 17v2M19 17v2"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></symbol>
+    <symbol id="i-clap" viewBox="0 0 24 24"><path d="M3 10h18v10H3z"/><path d="M3 10l2-6h15l1 6M9 4l-1 6M15 4l-1 6"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8.5L20 20M8.5 15.5L20 4"/></symbol>
+    <symbol id="i-meter" viewBox="0 0 24 24"><path d="M4 20h16M6 20v-6M10 20V8M14 20v-9M18 20V5"/></symbol>
+    <symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M13 15h4M7 11h10"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/></symbol>
+    <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10M18 9c0 5-6 4-11 8"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+  </defs>
+</svg>
+
+<!-- title block -->
+<div class="eyebrow"><i></i>Machina's UGC Studio · open-source pipeline</div>
+<h1>From scraped winners to organic AI UGC ads in <mark>6 stages</mark>.</h1>
+<div class="legend">
+  <span><svg width="28" height="8" aria-hidden="true"><path d="M0 4h20" class="w-mut"/><path d="M20 0l8 4-8 4z" class="m-mut"/></svg>Hand-off</span>
+  <span><svg width="28" height="8" aria-hidden="true"><path d="M0 4h20" class="w-acc"/><path d="M20 0l8 4-8 4z" class="m-acc"/></svg>Focal flow</span>
+  <span><svg width="28" height="8" aria-hidden="true"><path d="M0 4h20" class="w-loop"/><path d="M20 0l8 4-8 4z" class="m-acc"/></svg>Feedback loop</span>
+</div>
+
+<!-- connectors (drawn first, behind cards) -->
+<svg id="wires" viewBox="0 0 1600 900" role="img" aria-labelledby="ugc-pipeline-title ugc-pipeline-desc">
+  <title id="ugc-pipeline-title">From scraped winners to organic AI UGC ads in 6 stages</title>
+  <desc id="ugc-pipeline-desc">Six-stage pipeline across tool, skill and output lanes: research and scrape, visual teardown with ugc-teardown, original assets with ugc-ref-prompt, script and matrix with ugc-scriptwriter, video and audio in VidLab, and organic montage with ugc-montage. Output metrics loop back into the inspiration bank.</desc>
+  <!-- tool -> skill (vertical, x = column centre) -->
+  <g>
+    <path class="w-mut" d="M258 316 V328"/><path class="m-mut" d="M254 328 L258 336 L262 328 Z"/>
+    <path class="w-mut" d="M494 316 V328"/><path class="m-mut" d="M490 328 L494 336 L498 328 Z"/>
+    <path class="w-mut" d="M730 316 V328"/><path class="m-mut" d="M726 328 L730 336 L734 328 Z"/>
+    <path class="w-mut" d="M966 316 V328"/><path class="m-mut" d="M962 328 L966 336 L970 328 Z"/>
+    <path class="w-acc" d="M1202 316 V328"/><path class="m-acc" d="M1198 328 L1202 336 L1206 328 Z"/>
+    <path class="w-mut" d="M1438 316 V328"/><path class="m-mut" d="M1434 328 L1438 336 L1442 328 Z"/>
+  </g>
+  <!-- skill -> output -->
+  <g>
+    <path class="w-mut" d="M258 588 V600"/><path class="m-mut" d="M254 600 L258 608 L262 600 Z"/>
+    <path class="w-mut" d="M494 588 V600"/><path class="m-mut" d="M490 600 L494 608 L498 600 Z"/>
+    <path class="w-mut" d="M730 588 V600"/><path class="m-mut" d="M726 600 L730 608 L734 600 Z"/>
+    <path class="w-mut" d="M966 588 V600"/><path class="m-mut" d="M962 600 L966 608 L970 600 Z"/>
+    <path class="w-acc" d="M1202 588 V600"/><path class="m-acc" d="M1198 600 L1202 608 L1206 600 Z"/>
+    <path class="w-mut" d="M1438 588 V600"/><path class="m-mut" d="M1434 600 L1438 608 L1442 600 Z"/>
+  </g>
+  <!-- skill -> skill (main flow, y = 460) -->
+  <g>
+    <path class="w-mut" d="M364 460 H380"/><path class="m-mut" d="M380 456 L388 460 L380 464 Z"/>
+    <path class="w-mut" d="M600 460 H616"/><path class="m-mut" d="M616 456 L624 460 L616 464 Z"/>
+    <path class="w-mut" d="M836 460 H852"/><path class="m-mut" d="M852 456 L860 460 L852 464 Z"/>
+    <path class="w-acc" d="M1072 460 H1088"/><path class="m-acc" d="M1088 456 L1096 460 L1088 464 Z"/>
+    <path class="w-acc" d="M1308 460 H1324"/><path class="m-acc" d="M1324 456 L1332 460 L1324 464 Z"/>
+  </g>
+  <!-- feedback loop: output 6 bottom -> corridor y=752 -> output 1 bottom -->
+  <path class="w-loop" d="M1438 708 V744 Q1438 752 1430 752 H266 Q258 752 258 744 V720"/>
+  <path class="m-acc" d="M253 720 L258 710 L263 720 Z"/>
+  <!-- loop labels: masked, 8px above the line -->
+  <rect class="f-paper" x="732" y="728" width="136" height="16"/>
+  <rect class="f-hl" x="732" y="732" width="136" height="10" rx="2"/>
+  <text class="t-lab" x="800" y="740" text-anchor="middle" style="fill:var(--ink)">COMPOUND BANK</text>
+  <rect class="f-paper" x="1268" y="728" width="140" height="16"/>
+  <text class="t-lab" x="1338" y="740" text-anchor="middle">OUTPUT METRICS</text>
+</svg>
+
+<!-- stage headers -->
+<div class="corner">STAGE</div>
+<div class="sh" style="left:152px"><div class="num">01</div><div class="sn">Research &amp; scrape</div><svg class="ic s" aria-hidden="true"><use href="#i-dl"/></svg></div>
+<div class="sh" style="left:388px"><div class="num">02</div><div class="sn">Visual teardown</div><svg class="ic s" aria-hidden="true"><use href="#i-eye"/></svg></div>
+<div class="sh" style="left:624px"><div class="num">03</div><div class="sn">Original assets</div><svg class="ic s" aria-hidden="true"><use href="#i-img"/></svg></div>
+<div class="sh" style="left:860px"><div class="num">04</div><div class="sn">Script &amp; matrix</div><svg class="ic s" aria-hidden="true"><use href="#i-pen"/></svg></div>
+<div class="sh f" style="left:1096px"><div class="num">05</div><div class="sn">Video &amp; audio</div><svg class="ic s a" aria-hidden="true"><use href="#i-clap"/></svg></div>
+<div class="sh" style="left:1332px"><div class="num">06</div><div class="sn">Organic montage</div><svg class="ic s" aria-hidden="true"><use href="#i-cut"/></svg></div>
+
+<!-- lane labels -->
+<div class="lane" style="top:196px;height:120px"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>TOOLS</div>
+<div class="lane e" style="top:336px;height:252px"><svg class="ic a" aria-hidden="true"><use href="#i-branch"/></svg>SKILL</div>
+<div class="lane" style="top:608px;height:100px"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg>OUTPUT</div>
+<div class="lane" style="top:736px;height:32px;flex-direction:row;gap:6px;border-style:solid;border-color:var(--accent);color:var(--accent)"><svg class="ic s a" aria-hidden="true"><use href="#i-loop"/></svg>LOOP</div>
+
+<!-- ============ TOOLS lane (y 196, h 120) ============ -->
+<!-- 01 platforms -->
+<div class="card" style="left:152px;top:196px;height:120px">
+  <div class="tiles t3" style="height:60px">
+    <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg><span class="lbl sm n">TikTok</span></div>
+    <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-cam"/></svg><span class="lbl sm n">Instagram</span></div>
+    <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span class="lbl sm n">Pinterest</span></div>
+  </div>
+  <div class="row"><svg class="ic s a" aria-hidden="true"><use href="#i-trend"/></svg><span class="mono a">Outliers only</span></div>
+</div>
+<!-- 02 gemini -->
+<div class="card" style="left:388px;top:196px;height:120px">
+  <div class="row"><svg class="ic a" aria-hidden="true"><use href="#i-spark"/></svg><span class="lbl">Gemini 4 Neon</span></div>
+  <div class="tiles t2" style="height:52px">
+    <div class="tile" style="flex-direction:row;gap:6px"><svg class="ic s" aria-hidden="true"><use href="#i-eye"/></svg><span class="mono">Vision</span></div>
+    <div class="tile" style="flex-direction:row;gap:6px"><svg class="ic s" aria-hidden="true"><use href="#i-wave"/></svg><span class="mono">Audio</span></div>
+  </div>
+</div>
+<!-- 03 image model -->
+<div class="card" style="left:624px;top:196px;height:120px">
+  <div class="row"><svg class="ic" aria-hidden="true"><use href="#i-img"/></svg><span class="lbl">VidLab Image 1.5</span></div>
+  <svg width="188" height="52" viewBox="0 0 188 52" aria-hidden="true">
+    <rect class="f-p2" x="0.5" y="0.5" width="58" height="51" rx="6"/>
+    <circle class="d-mut" cx="29" cy="18" r="7"/><path class="d-mut" d="M15 44c2-8 8-12 14-12s12 4 14 12"/>
+    <rect class="f-p2" x="64.5" y="0.5" width="59" height="51" rx="6"/>
+    <path class="d-mut" d="M94 10l14 8v16l-14 8-14-8V18z"/><path class="d-mut" d="M80 18l14 8 14-8M94 26v16"/>
+    <rect class="f-p2" x="129.5" y="0.5" width="58" height="51" rx="6"/>
+    <path class="d-mut" d="M142 26v-6a4 4 0 0 1 4-4h24a4 4 0 0 1 4 4v6M138 26h40v12h-40zM142 38v4M174 38v4"/>
+  </svg>
+</div>
+<!-- 04 libraries -->
+<div class="card" style="left:860px;top:196px;height:120px">
+  <div class="tiles t2" style="height:96px">
+    <div class="tile"><span class="big">10</span><span class="mono">Hook</span><span class="mono" style="margin-top:-4px">archetypes</span></div>
+    <div class="tile"><span class="big">8</span><span class="mono">Story</span><span class="mono" style="margin-top:-4px">spines</span></div>
+  </div>
+</div>
+<!-- 05 audio models -->
+<div class="card" style="left:1096px;top:196px;height:120px">
+  <div class="rows">
+    <div class="row"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span class="lbl">MiniMax Speech 2.8</span></div>
+    <div class="row"><svg class="ic" aria-hidden="true"><use href="#i-music"/></svg><span class="lbl">Suno V6</span></div>
+  </div>
+  <div class="chips"><span class="chip sm">VOICE</span><span class="chip sm">MUSIC</span></div>
+</div>
+<!-- 06 competitor pacing -->
+<div class="card" style="left:1332px;top:196px;height:120px">
+  <div class="row"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="lbl">Competitor pacing</span></div>
+  <svg width="188" height="52" viewBox="0 0 188 52" aria-hidden="true">
+    <rect class="f-bar" x="0" y="8" width="28" height="16" rx="2"/>
+    <rect class="f-bar" x="32" y="8" width="16" height="16" rx="2"/>
+    <rect class="f-bar" x="52" y="8" width="36" height="16" rx="2"/>
+    <rect class="f-bar" x="92" y="8" width="20" height="16" rx="2"/>
+    <rect class="f-bar" x="116" y="8" width="12" height="16" rx="2"/>
+    <rect class="f-bar" x="132" y="8" width="32" height="16" rx="2"/>
+    <rect class="f-bar" x="168" y="8" width="20" height="16" rx="2"/>
+    <path class="d-dash" d="M30 28v8M50 28v8M90 28v8M114 28v8M130 28v8M166 28v8"/>
+    <text class="t-m" x="0" y="48">CUT MAP</text>
+    <text class="t-m a" x="188" y="48" text-anchor="end">MATCH</text>
+  </svg>
+</div>
+
+<!-- ============ SKILL lane (y 336, h 252) ============ -->
+<!-- 01 scrape -->
+<div class="card" style="left:152px;top:336px;height:252px">
+  <div class="hd"><div class="ibox"><svg class="ic s" aria-hidden="true"><use href="#i-dl"/></svg></div><span class="ttl">Apify scrapers</span></div>
+  <svg width="188" height="100" viewBox="0 0 188 100" aria-hidden="true">
+    <path class="d-dash" d="M0 52H188"/>
+    <rect class="f-bar2" x="4" y="68" width="16" height="24" rx="2"/>
+    <rect class="f-bar2" x="24" y="60" width="16" height="32" rx="2"/>
+    <rect class="f-bar2" x="44" y="72" width="16" height="20" rx="2"/>
+    <rect class="f-bar2" x="64" y="64" width="16" height="28" rx="2"/>
+    <rect class="f-acc" x="84" y="20" width="16" height="72" rx="2"/>
+    <rect class="f-bar2" x="104" y="68" width="16" height="24" rx="2"/>
+    <rect class="f-bar2" x="124" y="56" width="16" height="36" rx="2"/>
+    <rect class="f-acc" x="144" y="36" width="16" height="56" rx="2"/>
+    <rect class="f-bar2" x="164" y="72" width="16" height="20" rx="2"/>
+    <path class="d-ink" d="M0 92.5H188" style="stroke-width:1"/>
+    <text class="t-m a" x="108" y="12">OUTLIERS</text>
+    <text class="t-m" x="0" y="46">BASELINE</text>
+  </svg>
+  <div class="rows">
+    <div class="row"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg><span class="lbl n">UGC Formats library</span></div>
+    <div class="row"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="lbl n">Format Finder</span></div>
+  </div>
+</div>
+<!-- 02 teardown -->
+<div class="card" style="left:388px;top:336px;height:252px">
+  <div class="hd"><div class="ibox"><svg class="ic s" aria-hidden="true"><use href="#i-eye"/></svg></div><span class="chip">ugc-teardown</span></div>
+  <svg width="188" height="164" viewBox="0 0 188 164" aria-hidden="true">
+    <!-- filmstrip -->
+    <text class="t-m a" x="0" y="10">HOOK</text>
+    <path class="d-acc" d="M1 16v-2h34v2" style="stroke-width:1.5"/>
+    <rect class="f-tint" x="1" y="20" width="34" height="28" rx="3"/>
+    <rect class="f-p2" x="39.5" y="20.5" width="33" height="27" rx="3"/>
+    <rect class="f-p2" x="77.5" y="20.5" width="33" height="27" rx="3"/>
+    <rect class="f-p2" x="115.5" y="20.5" width="33" height="27" rx="3"/>
+    <rect class="f-p2" x="153.5" y="20.5" width="33" height="27" rx="3"/>
+    <path class="d-acc" d="M14 28l8 6-8 6z" style="stroke-width:1.5"/>
+    <!-- pacing ticks -->
+    <text class="t-m" x="0" y="72">PACING</text>
+    <path class="d-ink" d="M56 68H188" style="stroke-width:1"/>
+    <path class="d-ink" d="M60 62v12M72 62v12M80 62v12M100 62v12M108 62v12M132 62v12M140 62v12M168 62v12M180 62v12" style="stroke-width:1.5"/>
+    <!-- waveform -->
+    <text class="t-m" x="0" y="104">AUDIO</text>
+    <path class="d-mut" d="M56 100h4M64 94v12M68 90v20M72 96v8M76 88v24M80 94v12M84 98v4M88 92v16M92 86v28M96 94v12M100 98v4M104 92v16M108 96v8M112 90v20M116 94v12M120 99v2M124 92v16M128 88v24M132 96v8M136 92v16M140 98v4M144 94v12M148 90v20M152 96v8M156 92v16M160 98v4M164 94v12M168 90v20M172 96v8M176 98v4M180 94v12M184 100h4"/>
+    <!-- transcript -->
+    <text class="t-m" x="0" y="140">TEXT</text>
+    <rect class="f-bar" x="56" y="128" width="72" height="4" rx="2"/>
+    <rect class="f-bar" x="132" y="128" width="48" height="4" rx="2"/>
+    <rect class="f-bar" x="56" y="136" width="44" height="4" rx="2"/>
+    <rect class="f-bar" x="104" y="136" width="64" height="4" rx="2"/>
+    <rect class="f-bar2" x="56" y="144" width="88" height="4" rx="2"/>
+    <rect class="f-bar2" x="56" y="156" width="120" height="4" rx="2"/>
+  </svg>
+</div>
+<!-- 03 ref prompt -->
+<div class="card" style="left:624px;top:336px;height:252px">
+  <div class="hd"><div class="ibox"><svg class="ic s" aria-hidden="true"><use href="#i-pin"/></svg></div><span class="chip">ugc-ref-prompt</span></div>
+  <div class="box" style="height:56px;flex-direction:column;align-items:stretch;justify-content:center;gap:4px;padding:6px 8px">
+    <div style="display:flex;align-items:center;gap:6px"><svg class="ic s" aria-hidden="true"><use href="#i-pin"/></svg><span class="lbl sm">Reference pins</span></div>
+    <svg width="170" height="16" viewBox="0 0 170 16" aria-hidden="true">
+      <rect class="f-bar" x="0" y="0" width="38" height="16" rx="2"/><rect class="f-bar" x="44" y="0" width="38" height="16" rx="2"/><rect class="f-bar" x="88" y="0" width="38" height="16" rx="2"/><rect class="f-bar2" x="132" y="0" width="38" height="16" rx="2"/>
+    </svg>
+  </div>
+  <svg width="188" height="16" viewBox="0 0 188 16" aria-hidden="true"><path class="d-mut" d="M94 0V8"/><path class="m-mut" d="M90 8L94 16L98 8Z"/></svg>
+  <div class="box a" style="height:56px;flex-direction:column;align-items:stretch;justify-content:center;gap:6px;padding:6px 8px">
+    <div style="display:flex;align-items:center;gap:6px"><svg class="ic s a" aria-hidden="true"><use href="#i-lines"/></svg><span class="lbl sm"><mark>Text-only prompt</mark></span></div>
+    <svg width="170" height="12" viewBox="0 0 170 12" aria-hidden="true"><rect class="f-bar" x="0" y="0" width="96" height="4" rx="2"/><rect class="f-bar" x="102" y="0" width="52" height="4" rx="2"/><rect class="f-bar" x="0" y="8" width="64" height="4" rx="2"/><rect class="f-bar" x="70" y="8" width="80" height="4" rx="2"/></svg>
+  </div>
+  <svg width="188" height="16" viewBox="0 0 188 16" aria-hidden="true"><path class="d-mut" d="M94 0V8"/><path class="m-mut" d="M90 8L94 16L98 8Z"/></svg>
+  <div class="row" style="justify-content:center"><svg class="ic s" aria-hidden="true"><use href="#i-img"/></svg><span class="mono">Image 1.5 render</span></div>
+</div>
+<!-- 04 scriptwriter -->
+<div class="card" style="left:860px;top:336px;height:252px">
+  <div class="hd"><div class="ibox"><svg class="ic s" aria-hidden="true"><use href="#i-pen"/></svg></div><span class="chip">ugc-scriptwriter</span></div>
+  <svg width="188" height="124" viewBox="0 0 188 124" aria-hidden="true">
+    <!-- 3 x 1 x 2 matrix -->
+    <rect class="f-tint" x="8" y="8" width="44" height="28" rx="4"/>
+    <rect class="f-tint" x="8" y="44" width="44" height="28" rx="4"/>
+    <rect class="f-tint" x="8" y="80" width="44" height="28" rx="4"/>
+    <text class="t-x" x="66" y="64" text-anchor="middle">×</text>
+    <rect class="d-rule" x="80.5" y="8.5" width="43" height="99" rx="4"/>
+    <path class="d-mut" d="M90 32h24M90 44h24M90 56h16M90 68h24M90 80h20" style="stroke-width:1"/>
+    <text class="t-x" x="138" y="64" text-anchor="middle">×</text>
+    <rect class="f-p2" x="152.5" y="20.5" width="35" height="31" rx="4"/>
+    <rect class="f-p2" x="152.5" y="64.5" width="35" height="31" rx="4"/>
+    <path class="d-mut" d="M162 36h16M162 80h16"/>
+  </svg>
+  <div class="row" style="justify-content:space-between"><span class="chip"><mark>3×1×2</mark></span><span class="mono">Test matrix</span></div>
+</div>
+<!-- 05 VidLab (focal) -->
+<div class="card focal" style="left:1096px;top:336px;height:252px">
+  <div class="hd"><div class="ibox a"><svg class="ic s a" aria-hidden="true"><use href="#i-clap"/></svg></div><span class="chip a">VidLab</span></div>
+  <div class="chips"><span class="chip">VidLab 1.5</span><span class="chip">Vidra 3.0</span></div>
+  <svg width="188" height="96" viewBox="0 0 188 96" aria-hidden="true">
+    <text class="t-m" x="0" y="16">VIDEO</text>
+    <rect class="f-acc" x="52" y="4" width="40" height="16" rx="2"/>
+    <rect class="f-acc" x="96" y="4" width="28" height="16" rx="2" opacity="0.7"/>
+    <rect class="f-acc" x="128" y="4" width="60" height="16" rx="2" opacity="0.45"/>
+    <text class="t-m" x="0" y="52">VOICE</text>
+    <path class="d-ink" d="M52 48h4M60 42v12M64 38v20M68 44v8M72 40v16M76 46v4M80 40v16M84 36v24M88 44v8M92 40v16M96 46v4M100 42v12M104 38v20M108 44v8M112 40v16M116 46v4M120 42v12M124 38v20M128 44v8M132 40v16M136 46v4M140 42v12M144 38v20M148 44v8M152 40v16M156 46v4M160 42v12M164 38v20M168 44v8M172 40v16M176 46v4M180 42v12M184 48h4" style="stroke-width:1.25"/>
+    <text class="t-m" x="0" y="88">MUSIC</text>
+    <path class="d-mut" d="M52 84c8-12 16-12 24 0s16 12 24 0 16-12 24 0 16 12 24 0 16-12 24 0 8 6 12 6"/>
+  </svg>
+  <div class="row"><svg class="ic s a" aria-hidden="true"><use href="#i-lock"/></svg><span class="chip"><mark>@audio voice lock</mark></span></div>
+</div>
+<!-- 06 montage -->
+<div class="card" style="left:1332px;top:336px;height:252px">
+  <div class="hd"><div class="ibox"><svg class="ic s" aria-hidden="true"><use href="#i-cut"/></svg></div><span class="chip">ugc-montage</span></div>
+  <svg width="188" height="60" viewBox="0 0 188 60" aria-hidden="true">
+    <rect class="f-bar" x="0" y="4" width="28" height="20" rx="2"/>
+    <rect class="f-bar" x="32" y="4" width="16" height="20" rx="2"/>
+    <rect class="f-bar" x="52" y="4" width="36" height="20" rx="2"/>
+    <rect class="f-bar" x="92" y="4" width="20" height="20" rx="2"/>
+    <rect class="f-bar" x="116" y="4" width="12" height="20" rx="2"/>
+    <rect class="f-bar" x="132" y="4" width="32" height="20" rx="2"/>
+    <rect class="f-bar" x="168" y="4" width="20" height="20" rx="2"/>
+    <path class="d-acc" d="M30 0v28M50 0v28M90 0v28M114 0v28M130 0v28M166 0v28" style="stroke-width:1.5"/>
+    <rect class="f-p2" x="40.5" y="40.5" width="107" height="15" rx="3"/>
+    <rect class="f-bar" x="52" y="46" width="40" height="4" rx="2"/><rect class="f-bar" x="96" y="46" width="40" height="4" rx="2"/>
+  </svg>
+  <div class="rows">
+    <div class="row"><svg class="ic" aria-hidden="true"><use href="#i-cut"/></svg><span class="lbl n">Silence cuts <mark>≤0.35s</mark></span></div>
+    <div class="row"><svg class="ic" aria-hidden="true"><use href="#i-meter"/></svg><span class="lbl n">Loudness <mark>−14 LUFS</mark></span></div>
+    <div class="row"><svg class="ic" aria-hidden="true"><use href="#i-cc"/></svg><span class="lbl n">Native captions</span></div>
+  </div>
+</div>
+
+<!-- ============ OUTPUT lane (y 608, h 100) ============ -->
+<div class="card" style="left:152px;top:608px;height:100px">
+  <div class="hd"><div class="ibox a"><svg class="ic s a" aria-hidden="true"><use href="#i-db"/></svg></div><span class="ttl"><mark>Inspiration bank</mark></span></div>
+  <svg width="188" height="36" viewBox="0 0 188 36" aria-hidden="true">
+    <rect class="f-p2" x="0.5" y="4.5" width="23" height="31" rx="3"/><rect class="f-p2" x="28.5" y="4.5" width="23" height="31" rx="3"/><rect class="f-p2" x="56.5" y="4.5" width="23" height="31" rx="3"/><rect class="f-p2" x="84.5" y="4.5" width="23" height="31" rx="3"/>
+    <rect class="f-tint" x="112.5" y="4.5" width="23" height="31" rx="3"/>
+    <text class="t-m" x="188" y="24" text-anchor="end">WINNERS</text>
+  </svg>
+</div>
+<div class="card" style="left:388px;top:608px;height:100px">
+  <div class="hd"><div class="ibox"><svg class="ic s" aria-hidden="true"><use href="#i-doc"/></svg></div><span class="ttl">Format breakdown</span></div>
+  <div class="chips"><span class="chip sm">HOOKS</span><span class="chip sm">PACING</span><span class="chip sm">SCRIPT</span></div>
+</div>
+<div class="card" style="left:624px;top:608px;height:100px">
+  <div class="tiles t3" style="height:76px">
+    <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span class="lbl sm n">Creator</span></div>
+    <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg><span class="lbl sm n">Product</span></div>
+    <div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-sofa"/></svg><span class="lbl sm n">Room</span></div>
+  </div>
+</div>
+<div class="card" style="left:860px;top:608px;height:100px">
+  <div class="hd"><div class="ibox"><svg class="ic s" aria-hidden="true"><use href="#i-doc"/></svg></div><span class="ttl">Test scripts</span></div>
+  <svg width="188" height="36" viewBox="0 0 188 36" aria-hidden="true">
+    <g class="d-mut" style="stroke-width:1.25">
+      <path d="M2 4h16l6 6v24H2z"/><path d="M34 4h16l6 6v24H34z"/><path d="M66 4h16l6 6v24H66z"/><path d="M98 4h16l6 6v24H98z"/><path d="M130 4h16l6 6v24H130z"/><path d="M162 4h16l6 6v24H162z"/>
+    </g>
+  </svg>
+</div>
+<div class="card focal" style="left:1096px;top:608px;height:100px">
+  <div class="hd"><div class="ibox a"><svg class="ic s a" aria-hidden="true"><use href="#i-film"/></svg></div><span class="ttl">Clips + VO + music</span></div>
+  <div class="chips"><span class="chip sm a">SAME VOICE</span><span class="chip sm">@AUDIO REF</span></div>
+</div>
+<div class="card" style="left:1332px;top:608px;height:100px">
+  <div class="hd"><div class="ibox a"><svg class="ic s a" aria-hidden="true"><use href="#i-film"/></svg></div><span class="ttl">Organic AI UGC ad</span></div>
+  <svg width="188" height="36" viewBox="0 0 188 36" aria-hidden="true">
+    <path class="d-dash" d="M0 32H120"/>
+    <path class="d-acc" d="M0 30l16-4 16 2 16-8 16 4 16-10 16 2 16-12 8-2"/>
+    <text class="t-m" x="188" y="24" text-anchor="end">METRICS</text>
+  </svg>
+</div>
+
+<!-- ============ bottom strip ============ -->
+<div class="lane" style="top:792px;height:60px;border-style:solid;border-color:var(--rule)"><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg>SETUP</div>
+<div class="kc" style="left:152px"><div class="ibox"><svg class="ic s" aria-hidden="true"><use href="#i-lock"/></svg></div><span class="ttl">Local-first</span><span class="chip">.env</span><span class="ttl" style="font-weight:500">keys</span><div class="end"><span class="chip sm">KEY=••••</span><span class="chip sm">KEY=••••</span></div></div>
+<div class="kc" style="left:624px"><div class="ibox"><svg class="ic s" aria-hidden="true"><use href="#i-branch"/></svg></div><span class="ttl">4 open-source skills</span><div class="end"><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span></div></div>
+<div class="kc" style="left:1096px"><div class="ibox a"><svg class="ic s a" aria-hidden="true"><use href="#i-key"/></svg></div><span class="ttl"><mark>One VidLab API key</mark></span><div class="end"><svg class="ic a" aria-hidden="true"><use href="#i-key"/></svg></div></div>
+
+</div>
+</body>
+</html>

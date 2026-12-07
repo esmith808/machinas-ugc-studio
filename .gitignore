@@ -1,0 +1,11 @@
+node_modules/
+apps/studio/node_modules/
+apps/studio/dist/
+.env
+.env.local
+data/
+projects/
+library/
+.DS_Store
+__pycache__/
+*.pyc

@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1600, initial-scale=1">
+<title>UGC studio architecture</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=block" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F4F4F5; --paper-2: #EFEFF2; --card: #FFFFFF;
+    --ink: #111111; --muted: #6B6B6B; --soft: #A0A0A8;
+    --rule: #D9D9DE; --rule-solid: #C4C4CA;
+    --accent: #F93332; --accent-tint: rgba(249,51,50,0.10);
+    --accent-line: rgba(249,51,50,0.45);
+    --highlight: rgba(249,51,50,0.16);
+    --zone-fill: rgba(17,17,17,0.02); --zone-stroke: #C4C4CA;
+    --block: #F7F7F8; --track: #D9D9DE;
+  }
+  html[data-theme="dark"] {
+    --paper: #131316; --paper-2: #1E1E22; --card: #1A1A1E;
+    --ink: #F4F4F5; --muted: #A6A6AE; --soft: #7C7C84;
+    --rule: #2E2E34; --rule-solid: #3C3C44;
+    --accent: #F93332; --accent-tint: rgba(249,51,50,0.16);
+    --accent-line: rgba(249,51,50,0.55);
+    --highlight: rgba(249,51,50,0.32);
+    --zone-fill: rgba(244,244,245,0.02); --zone-stroke: #3C3C44;
+    --block: #1E1E22; --track: #3C3C44;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1600px; height: 900px; overflow: hidden; background: var(--paper); }
+  body { position: relative; color: var(--ink); font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+
+  mark {
+    color: inherit; background-color: transparent;
+    background-image: linear-gradient(var(--highlight), var(--highlight));
+    background-size: 100% 46%; background-position: 0 88%; background-repeat: no-repeat;
+    padding: 0 6px; margin: 0 -6px; border-radius: 2px;
+  }
+  .eyebrow { position: absolute; left: 48px; top: 24px; font-family: 'Geist Mono', monospace; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+  .eyebrow b { color: var(--accent); font-weight: 500; }
+  h1 { position: absolute; left: 48px; top: 44px; width: 1100px; font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-size: 48px; line-height: 56px; letter-spacing: -0.025em; color: var(--ink); }
+
+  .stats { position: absolute; left: 1168px; top: 40px; width: 384px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .stat { background: var(--card); border: 1px solid var(--rule); border-radius: 6px; height: 64px; padding: 8px 12px; }
+  .stat .n { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 28px; line-height: 32px; color: var(--ink); }
+  .stat.a { border-color: var(--accent); background: var(--accent-tint); }
+  .stat.a .n { color: var(--accent); }
+  .stat .l { font-family: 'Geist Mono', monospace; font-size: 10px; line-height: 12px; letter-spacing: 0.14em; color: var(--muted); }
+  .legend { position: absolute; left: 1168px; top: 124px; width: 384px; display: flex; justify-content: space-between; font-family: 'Geist Mono', monospace; font-size: 10px; line-height: 16px; letter-spacing: 0.1em; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend i { display: inline-block; width: 24px; height: 0; border-top: 2px solid var(--accent); }
+  .legend i.m { border-top: 1.5px solid var(--muted); }
+  .legend i.d { border-top: 1.5px dashed var(--muted); }
+
+  svg#board { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; }
+
+  /* zones */
+  .zone { fill: var(--zone-fill); stroke: var(--zone-stroke); stroke-width: 1; stroke-dasharray: 4 3; }
+  .t-zone { font: 500 11px 'Geist Mono', monospace; letter-spacing: 0.16em; fill: var(--muted); }
+
+  /* connectors */
+  .w-acc { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+  .w-acc-b { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .w-mut { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+  .w-dash { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; }
+  .w-rule { fill: none; stroke: var(--rule); stroke-width: 1; }
+  .w-soft { fill: none; stroke: var(--soft); stroke-width: 1.5; stroke-linecap: round; }
+  .m-acc { fill: var(--accent); }
+  .m-mut { fill: var(--muted); }
+  .mask { fill: var(--paper); }
+  .mask-solid { fill: var(--paper); }
+  .mask-card { fill: var(--card); }
+  .t-arrow { font: 500 10px 'Geist Mono', monospace; letter-spacing: 0.08em; fill: var(--muted); }
+  .t-arrow-a { font: 600 10px 'Geist Mono', monospace; letter-spacing: 0.08em; fill: var(--accent); }
+  .dot-acc { fill: var(--accent); stroke: var(--paper); stroke-width: 1.5; }
+
+  /* nodes */
+  .n-card { fill: var(--card); stroke: var(--rule-solid); stroke-width: 1; }
+  .n-card-strong { fill: var(--card); stroke: var(--ink); stroke-width: 1.2; }
+  .n-hub { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; }
+  .hub-band { fill: var(--accent-tint); }
+  .n-block { fill: var(--block); stroke: var(--rule); stroke-width: 1; }
+  .ibox { fill: var(--paper-2); stroke: var(--rule); stroke-width: 1; }
+  .ibox-a { fill: var(--accent-tint); stroke: var(--accent-line); stroke-width: 1; }
+  .ic-m { color: var(--muted); }
+  .ic-a { color: var(--accent); }
+  .chip { fill: var(--paper-2); stroke: var(--rule); stroke-width: 1; }
+  .chip-a { fill: var(--accent-tint); stroke: var(--accent-line); stroke-width: 1; }
+  .chip-code { fill: var(--paper-2); stroke: var(--rule-solid); stroke-width: 1; }
+  .hl { fill: var(--highlight); }
+
+  .t-name { font: 600 16px 'Inter', sans-serif; fill: var(--ink); }
+  .t-name-s { font: 600 14px 'Inter', sans-serif; fill: var(--ink); }
+  .t-hub { font: 600 20px 'Space Grotesk', sans-serif; fill: var(--ink); letter-spacing: -0.01em; }
+  .t-mono-name { font: 600 14px 'Geist Mono', monospace; fill: var(--ink); }
+  .t-sub { font: 500 12px 'Geist Mono', monospace; fill: var(--muted); }
+  .t-desc { font: 400 12px 'Inter', sans-serif; fill: var(--muted); }
+  .t-model { font: 500 14px 'Inter', sans-serif; fill: var(--ink); }
+  .t-tab { font: 500 12px 'Inter', sans-serif; fill: var(--ink); }
+  .t-idx { font: 600 10px 'Geist Mono', monospace; fill: var(--accent); letter-spacing: 0.08em; }
+  .t-eyebrow { font: 600 10px 'Geist Mono', monospace; letter-spacing: 0.16em; fill: var(--accent); }
+  .t-eyebrow-s { font: 500 10px 'Geist Mono', monospace; letter-spacing: 0.16em; fill: var(--soft); }
+  .t-chip { font: 500 10px 'Geist Mono', monospace; letter-spacing: 0.06em; fill: var(--muted); }
+  .t-chip-a { font: 600 10px 'Geist Mono', monospace; letter-spacing: 0.06em; fill: var(--accent); }
+  .t-chip-lg { font: 600 12px 'Geist Mono', monospace; fill: var(--accent); }
+  .t-code { font: 500 12px 'Geist Mono', monospace; fill: var(--ink); }
+
+  /* minis */
+  .dot-ink { fill: var(--ink); }
+  .lock { fill: none; stroke: var(--soft); stroke-width: 1.2; }
+  .lock-a { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 1.2; }
+  .tbl { fill: var(--card); stroke: var(--rule-solid); stroke-width: 1; }
+  .tbl-row-a { fill: var(--accent-tint); }
+  .trk { fill: var(--track); }
+  .trk-a { fill: var(--accent); }
+  .thumb { fill: var(--paper-2); stroke: var(--rule-solid); stroke-width: 1; }
+  .thumb-a { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 1.2; }
+  .head { fill: none; stroke: var(--soft); stroke-width: 1.2; }
+  .head-a { fill: none; stroke: var(--accent); stroke-width: 1.2; }
+</style>
+</head>
+<body>
+  <svg id="board" viewBox="0 0 1600 900" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ugc-arch-title ugc-arch-desc">
+    <title id="ugc-arch-title">One local studio connecting your agent, 4 skills, and every model</title>
+    <desc id="ugc-arch-desc">Architecture of Machina's UGC Studio. A coding agent workspace (Google Antigravity with Gemini 4 Neon, Claude Code, Codex) loads four open-source skills (ugc-teardown, ugc-scriptwriter, ugc-ref-prompt, ugc-montage), drives a local studio on 127.0.0.1:7777 (React 19 UI with Research, Script, Images, Clips, Audio and Montage tabs; Bun plus SQLite state; FFmpeg plus Python media engine; local .env key vault), and calls Apify MCP for TikTok, IG and Pinterest. The studio generates with VidLab models (VidLab 1.5, Vidra 3.0, Image 1.5, MiniMax Speech 2.8, Suno V6) and pulls references from the UGC Formats winning ad bank. It runs locally, through a Cloudflare Tunnel, or in Docker.</desc>
+    <defs>
+      <marker id="ar-acc" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon points="0 0, 10 4, 0 8" class="m-acc"/></marker>
+      <marker id="ar-mut" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon points="0 0, 10 4, 0 8" class="m-mut"/></marker>
+      <symbol id="i-spark" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 C10 7 13 10 18 10 C13 10 10 13 10 18 C10 13 7 10 2 10 C7 10 10 7 10 2 Z"/></g></symbol>
+<symbol id="i-terminal" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M6 8 L9 10.5 L6 13"/><path d="M11 13 H15"/></g></symbol>
+<symbol id="i-code" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6 L3 10 L7 14"/><path d="M13 6 L17 10 L13 14"/><path d="M11.5 4 L8.5 16"/></g></symbol>
+<symbol id="i-eye" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10 C5 4.5 15 4.5 18 10 C15 15.5 5 15.5 2 10 Z"/><circle cx="10" cy="10" r="2.5"/></g></symbol>
+<symbol id="i-pen" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 16.5 L4.5 12.5 L13 4 L16 7 L7.5 15.5 Z"/><path d="M11 6 L14 9"/></g></symbol>
+<symbol id="i-prompt" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5 H16"/><path d="M4 9 H16"/><path d="M4 13 H10"/><path d="M13 12 V17"/></g></symbol>
+<symbol id="i-scissors" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="14.5" r="2.5"/><circle cx="14.5" cy="14.5" r="2.5"/><path d="M7.4 12.8 L15 3"/><path d="M12.6 12.8 L5 3"/></g></symbol>
+<symbol id="i-monitor" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="16" height="11" rx="2"/><path d="M7 17.5 H13"/><path d="M10 14 V17.5"/></g></symbol>
+<symbol id="i-search" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.3 12.3 L17 17"/></g></symbol>
+<symbol id="i-doc" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="12" height="16" rx="2"/><path d="M7 7 H13"/><path d="M7 10 H13"/><path d="M7 13 H11"/></g></symbol>
+<symbol id="i-image" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="16" height="12" rx="2"/><circle cx="7" cy="8.5" r="1.5"/><path d="M3 15 L8 10.5 L12 14 L14 12 L17 15"/></g></symbol>
+<symbol id="i-clip" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="16" height="12" rx="2"/><path d="M8.5 7.5 V12.5 L12.5 10 Z"/></g></symbol>
+<symbol id="i-wave" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 V11"/><path d="M6 7 V13"/><path d="M9 4 V16"/><path d="M12 6.5 V13.5"/><path d="M15 5 V15"/><path d="M18 8.5 V11.5"/></g></symbol>
+<symbol id="i-film" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="16" height="12" rx="2"/><path d="M6 4 V16"/><path d="M14 4 V16"/><path d="M2 10 H6"/><path d="M14 10 H18"/></g></symbol>
+<symbol id="i-db" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="10" cy="5" rx="6" ry="2.5"/><path d="M4 5 V15 C4 16.4 6.7 17.5 10 17.5 C13.3 17.5 16 16.4 16 15 V5"/><path d="M4 10 C4 11.4 6.7 12.5 10 12.5 C13.3 12.5 16 11.4 16 10"/></g></symbol>
+<symbol id="i-gear" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="3"/><path d="M10 2.5 V5"/><path d="M10 15 V17.5"/><path d="M2.5 10 H5"/><path d="M15 10 H17.5"/><path d="M4.7 4.7 L6.5 6.5"/><path d="M13.5 13.5 L15.3 15.3"/><path d="M4.7 15.3 L6.5 13.5"/><path d="M13.5 6.5 L15.3 4.7"/></g></symbol>
+<symbol id="i-key" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="13.5" r="3.5"/><path d="M9 11 L17 3"/><path d="M14 6 L16 8"/><path d="M11.8 8.2 L13.8 10.2"/></g></symbol>
+<symbol id="i-clapper" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="16" height="9" rx="1.5"/><path d="M2.4 8 L16.6 4.2 L17.4 7"/><path d="M7 6.8 L8.6 4.3"/><path d="M11.6 5.6 L13.2 3.6"/></g></symbol>
+<symbol id="i-mic" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="6" height="10" rx="3"/><path d="M4 10 C4 13.3 6.7 16 10 16 C13.3 16 16 13.3 16 10"/><path d="M10 16 V18.5"/></g></symbol>
+<symbol id="i-note" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 15 V4.5 L17 2.5 V13"/><circle cx="6" cy="15" r="2"/><circle cx="15" cy="13" r="2"/></g></symbol>
+<symbol id="i-plug" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2 V6"/><path d="M13 2 V6"/><path d="M5 6 H15 V9 C15 11.8 12.8 14 10 14 C7.2 14 5 11.8 5 9 Z"/><path d="M10 14 V18"/></g></symbol>
+<symbol id="i-grid" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></g></symbol>
+<symbol id="i-laptop" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="12" height="9" rx="1.5"/><path d="M2 16 H18"/></g></symbol>
+<symbol id="i-cloud" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15.5 C3.5 15.5 2 13.8 2 12 C2 10 3.6 8.6 5.4 8.7 C6 6.2 8 4.5 10.5 4.5 C13.4 4.5 15.6 6.8 15.6 9.6 C17.1 9.9 18 11.1 18 12.6 C18 14.2 16.7 15.5 15 15.5 Z"/><path d="M7 12 H13"/><path d="M11 10 L13 12 L11 14"/></g></symbol>
+<symbol id="i-box" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 L17 6 V14 L10 18 L3 14 V6 Z"/><path d="M3 6 L10 10 L17 6"/><path d="M10 10 V18"/></g></symbol>
+    </defs>
+    <rect width="1600" height="900" class="mask"/>
+    <rect x="48" y="176" width="1024" height="112" rx="8" class="zone"/>
+<text x="72" y="198" class="t-zone">CODING AGENT WORKSPACE</text>
+<rect x="48" y="336" width="384" height="400" rx="8" class="zone"/>
+<text x="72" y="358" class="t-zone">SKILLS/ · 4 OPEN-SOURCE SKILLS</text>
+<rect x="1168" y="176" width="384" height="560" rx="8" class="zone"/>
+<text x="1192" y="198" class="t-zone">MODEL + DATA APIS</text>
+<rect x="48" y="776" width="1504" height="104" rx="8" class="zone"/>
+<text x="72" y="798" class="t-zone">DEPLOYMENT MODES</text>
+<path d="M228 260 V264 Q228 272 236 272 H1192" class="w-acc" marker-end="url(#ar-acc)"/>
+<path d="M560 260 V272" class="w-acc"/>
+<path d="M892 260 V272" class="w-acc"/>
+<path d="M400 272 V336" class="w-acc" marker-end="url(#ar-acc)"/>
+<path d="M800 272 V336" class="w-acc-b" marker-end="url(#ar-acc)"/>
+<path d="M408 406 H528" class="w-mut" marker-end="url(#ar-mut)"/>
+<path d="M408 498 H528" class="w-mut" marker-end="url(#ar-mut)"/>
+<path d="M408 590 H528" class="w-mut" marker-end="url(#ar-mut)"/>
+<path d="M408 682 H528" class="w-mut" marker-end="url(#ar-mut)"/>
+<path d="M1072 416 H1192" class="w-acc-b" marker-end="url(#ar-acc)"/>
+<path d="M1192 456 H1072" class="w-dash" marker-end="url(#ar-mut)"/>
+<path d="M1192 672 H1072" class="w-mut" marker-end="url(#ar-mut)"/>
+<path d="M800 776 V736" class="w-mut" marker-end="url(#ar-mut)"/>
+<rect x="348" y="300" width="44" height="14" rx="2" class="mask"/>
+<text x="370.0" y="310.5" class="t-arrow" text-anchor="middle">LOADS</text>
+<rect x="808" y="300" width="50" height="14" rx="2" class="mask"/>
+<text x="833.0" y="310.5" class="t-arrow-a" text-anchor="middle">DRIVES</text>
+<rect x="1117.0" y="250" width="30" height="14" rx="2" class="mask"/>
+<text x="1132" y="260.5" class="t-arrow-a" text-anchor="middle">MCP</text>
+<rect x="432.5" y="384" width="71" height="14" rx="2" class="mask"/>
+<text x="468" y="394.5" class="t-arrow" text-anchor="middle">BREAKDOWN</text>
+<rect x="443.0" y="476" width="50" height="14" rx="2" class="mask"/>
+<text x="468" y="486.5" class="t-arrow" text-anchor="middle">SCRIPT</text>
+<rect x="439.5" y="568" width="57" height="14" rx="2" class="mask"/>
+<text x="468" y="578.5" class="t-arrow" text-anchor="middle">PROMPTS</text>
+<rect x="432.5" y="660" width="71" height="14" rx="2" class="mask"/>
+<text x="468" y="670.5" class="t-arrow" text-anchor="middle">EDIT PLAN</text>
+<rect x="1100.0" y="394" width="64" height="14" rx="2" class="mask"/>
+<text x="1132" y="404.5" class="t-arrow-a" text-anchor="middle">GENERATE</text>
+<rect x="1107.0" y="434" width="50" height="14" rx="2" class="mask"/>
+<text x="1132" y="444.5" class="t-arrow" text-anchor="middle">ASSETS</text>
+<rect x="1103.5" y="650" width="57" height="14" rx="2" class="mask"/>
+<text x="1132" y="660.5" class="t-arrow" text-anchor="middle">AD REFS</text>
+<rect x="808" y="749" width="44" height="14" rx="2" class="mask"/>
+<text x="830.0" y="759.5" class="t-arrow" text-anchor="middle">HOSTS</text>
+<rect x="72" y="208" width="312" height="52" rx="6" class="n-card"/>
+<rect x="82" y="218" width="32" height="32" rx="6" class="ibox-a"/>
+<use href="#i-spark" x="88" y="224" width="20" height="20" class="ic-a"/>
+<text x="126" y="231" class="t-name">Google Antigravity</text>
+<rect x="122" y="243" width="101.6" height="7" rx="2" class="hl"/>
+<text x="126" y="249" class="t-sub">Gemini 4 Neon</text>
+<rect x="332" y="224" width="40" height="20" rx="4" class="chip"/>
+<text x="352.0" y="237.5" class="t-chip" text-anchor="middle">IDE</text>
+<rect x="404" y="208" width="312" height="52" rx="6" class="n-card"/>
+<rect x="414" y="218" width="32" height="32" rx="6" class="ibox"/>
+<use href="#i-terminal" x="420" y="224" width="20" height="20" class="ic-m"/>
+<text x="458" y="231" class="t-name">Claude Code</text>
+<text x="458" y="249" class="t-sub">Anthropic agent</text>
+<rect x="664" y="224" width="40" height="20" rx="4" class="chip"/>
+<text x="684.0" y="237.5" class="t-chip" text-anchor="middle">CLI</text>
+<rect x="736" y="208" width="312" height="52" rx="6" class="n-card"/>
+<rect x="746" y="218" width="32" height="32" rx="6" class="ibox"/>
+<use href="#i-code" x="752" y="224" width="20" height="20" class="ic-m"/>
+<text x="790" y="231" class="t-name">Codex</text>
+<text x="790" y="249" class="t-sub">OpenAI agent</text>
+<rect x="996" y="224" width="40" height="20" rx="4" class="chip"/>
+<text x="1016.0" y="237.5" class="t-chip" text-anchor="middle">CLI</text>
+<rect x="72" y="368" width="336" height="76" rx="6" class="n-card"/>
+<rect x="84" y="390" width="32" height="32" rx="6" class="ibox"/>
+<use href="#i-eye" x="90" y="396" width="20" height="20" class="ic-m"/>
+<text x="128" y="401" class="t-mono-name">ugc-teardown</text>
+<text x="128" y="421" class="t-desc">Ad teardown</text>
+<rect x="348" y="396" width="48" height="20" rx="4" class="chip"/>
+<text x="372.0" y="409.5" class="t-chip" text-anchor="middle">AUDIO</text>
+<rect x="286" y="396" width="56" height="20" rx="4" class="chip"/>
+<text x="314.0" y="409.5" class="t-chip" text-anchor="middle">VISION</text>
+<text x="396" y="386" class="t-idx" text-anchor="end">01</text>
+<rect x="72" y="460" width="336" height="76" rx="6" class="n-card"/>
+<rect x="84" y="482" width="32" height="32" rx="6" class="ibox"/>
+<use href="#i-pen" x="90" y="488" width="20" height="20" class="ic-m"/>
+<text x="128" y="493" class="t-mono-name">ugc-scriptwriter</text>
+<text x="128" y="513" class="t-desc">Direct-response scripts</text>
+<rect x="340" y="488" width="56" height="20" rx="4" class="chip"/>
+<text x="368.0" y="501.5" class="t-chip" text-anchor="middle">SPINES</text>
+<rect x="286" y="488" width="48" height="20" rx="4" class="chip"/>
+<text x="310.0" y="501.5" class="t-chip" text-anchor="middle">HOOKS</text>
+<text x="396" y="478" class="t-idx" text-anchor="end">02</text>
+<rect x="72" y="552" width="336" height="76" rx="6" class="n-card"/>
+<rect x="84" y="574" width="32" height="32" rx="6" class="ibox"/>
+<use href="#i-prompt" x="90" y="580" width="20" height="20" class="ic-m"/>
+<text x="128" y="585" class="t-mono-name">ugc-ref-prompt</text>
+<text x="128" y="605" class="t-desc">Reference prompts</text>
+<rect x="320" y="580" width="76" height="20" rx="4" class="chip"/>
+<text x="358.0" y="593.5" class="t-chip" text-anchor="middle">TEXT-ONLY</text>
+<text x="396" y="570" class="t-idx" text-anchor="end">03</text>
+<rect x="72" y="644" width="336" height="76" rx="6" class="n-card"/>
+<rect x="84" y="666" width="32" height="32" rx="6" class="ibox"/>
+<use href="#i-scissors" x="90" y="672" width="20" height="20" class="ic-m"/>
+<text x="128" y="677" class="t-mono-name">ugc-montage</text>
+<text x="128" y="697" class="t-desc">Final edit</text>
+<rect x="328" y="672" width="68" height="20" rx="4" class="chip"/>
+<text x="362.0" y="685.5" class="t-chip" text-anchor="middle">CAPTIONS</text>
+<rect x="282" y="672" width="40" height="20" rx="4" class="chip"/>
+<text x="302.0" y="685.5" class="t-chip" text-anchor="middle">CUTS</text>
+<text x="396" y="662" class="t-idx" text-anchor="end">04</text>
+<rect x="528" y="336" width="544" height="400" rx="8" class="mask-solid"/>
+<rect x="528" y="336" width="544" height="400" rx="8" class="n-hub"/>
+<path d="M536 336.75 H1064 Q1071.25 336.75 1071.25 344 V384 H528.75 V344 Q528.75 336.75 536 336.75 Z" class="hub-band"/>
+<path d="M529 384 H1071" class="w-rule"/>
+<path d="M784 504 V552" class="w-mut" marker-end="url(#ar-mut)"/>
+<path d="M816 552 V504" class="w-dash" marker-end="url(#ar-mut)"/>
+<path d="M688 604 H732" class="w-mut" marker-end="url(#ar-mut)"/>
+<path d="M868 604 H912" class="w-mut" marker-end="url(#ar-mut)"/>
+<rect x="746" y="520" width="30" height="14" rx="2" class="mask-card"/>
+<text x="761.0" y="530.5" class="t-arrow" text-anchor="middle">API</text>
+<rect x="824" y="520" width="44" height="14" rx="2" class="mask-card"/>
+<text x="846.0" y="530.5" class="t-arrow" text-anchor="middle">STATE</text>
+<rect x="692.0" y="582" width="36" height="14" rx="2" class="mask-card"/>
+<text x="710" y="592.5" class="t-arrow" text-anchor="middle">KEYS</text>
+<rect x="872.0" y="582" width="36" height="14" rx="2" class="mask-card"/>
+<text x="890" y="592.5" class="t-arrow" text-anchor="middle">JOBS</text>
+<rect x="544" y="344" width="32" height="32" rx="6" class="ibox-a"/>
+<use href="#i-monitor" x="550" y="350" width="20" height="20" class="ic-a"/>
+<rect x="584" y="358" width="124" height="11" rx="2" class="hl"/>
+<text x="588" y="367" class="t-hub">Local studio</text>
+<rect x="928" y="348" width="128" height="24" rx="4" class="chip-a"/>
+<text x="992.0" y="363.5" class="t-chip-lg" text-anchor="middle">127.0.0.1:7777</text>
+<rect x="552" y="400" width="496" height="104" rx="6" class="n-block"/>
+<text x="568" y="419" class="t-eyebrow">REACT 19 UI</text>
+<text x="1032" y="419" class="t-eyebrow-s" text-anchor="end">6 TABS</text>
+<rect x="564" y="428" width="72" height="64" rx="6" class="n-card"/>
+<use href="#i-search" x="590" y="438" width="20" height="20" class="ic-a"/>
+<text x="600" y="480" class="t-tab" text-anchor="middle">Research</text>
+<rect x="644" y="428" width="72" height="64" rx="6" class="n-card"/>
+<use href="#i-doc" x="670" y="438" width="20" height="20" class="ic-m"/>
+<text x="680" y="480" class="t-tab" text-anchor="middle">Script</text>
+<rect x="724" y="428" width="72" height="64" rx="6" class="n-card"/>
+<use href="#i-image" x="750" y="438" width="20" height="20" class="ic-m"/>
+<text x="760" y="480" class="t-tab" text-anchor="middle">Images</text>
+<rect x="804" y="428" width="72" height="64" rx="6" class="n-card"/>
+<use href="#i-clip" x="830" y="438" width="20" height="20" class="ic-m"/>
+<text x="840" y="480" class="t-tab" text-anchor="middle">Clips</text>
+<rect x="884" y="428" width="72" height="64" rx="6" class="n-card"/>
+<use href="#i-wave" x="910" y="438" width="20" height="20" class="ic-m"/>
+<text x="920" y="480" class="t-tab" text-anchor="middle">Audio</text>
+<rect x="964" y="428" width="72" height="64" rx="6" class="n-card"/>
+<use href="#i-film" x="990" y="438" width="20" height="20" class="ic-a"/>
+<text x="1000" y="480" class="t-tab" text-anchor="middle">Montage</text>
+<rect x="552" y="552" width="136" height="168" rx="6" class="n-block"/>
+<rect x="564" y="564" width="32" height="32" rx="6" class="ibox"/>
+<use href="#i-key" x="570" y="570" width="20" height="20" class="ic-m"/>
+<text x="564" y="618" class="t-name-s">Key vault</text>
+<text x="564" y="638" class="t-sub">local .env</text>
+<rect x="732" y="552" width="136" height="168" rx="6" class="n-block"/>
+<rect x="744" y="564" width="32" height="32" rx="6" class="ibox"/>
+<use href="#i-db" x="750" y="570" width="20" height="20" class="ic-m"/>
+<text x="744" y="618" class="t-name-s">App state</text>
+<rect x="740" y="632" width="94.39999999999999" height="7" rx="2" class="hl"/>
+<text x="744" y="638" class="t-sub">Bun + SQLite</text>
+<rect x="912" y="552" width="136" height="168" rx="6" class="n-block"/>
+<rect x="924" y="564" width="32" height="32" rx="6" class="ibox"/>
+<use href="#i-gear" x="930" y="570" width="20" height="20" class="ic-m"/>
+<text x="924" y="618" class="t-name-s">Media engine</text>
+<rect x="920" y="632" width="116.0" height="7" rx="2" class="hl"/>
+<text x="924" y="638" class="t-sub">FFmpeg + Python</text>
+<path d="M564 664 H588" class="w-soft"/>
+<circle cx="600" cy="664" r="2" class="dot-ink"/>
+<circle cx="610" cy="664" r="2" class="dot-ink"/>
+<circle cx="620" cy="664" r="2" class="dot-ink"/>
+<circle cx="630" cy="664" r="2" class="dot-ink"/>
+<circle cx="640" cy="664" r="2" class="dot-ink"/>
+<circle cx="650" cy="664" r="2" class="dot-ink"/>
+<rect x="664" y="660" width="12" height="8" rx="2" class="lock-a"/>
+<path d="M564 680 H588" class="w-soft"/>
+<circle cx="600" cy="680" r="2" class="dot-ink"/>
+<circle cx="610" cy="680" r="2" class="dot-ink"/>
+<circle cx="620" cy="680" r="2" class="dot-ink"/>
+<circle cx="630" cy="680" r="2" class="dot-ink"/>
+<circle cx="640" cy="680" r="2" class="dot-ink"/>
+<circle cx="650" cy="680" r="2" class="dot-ink"/>
+<rect x="664" y="676" width="12" height="8" rx="2" class="lock"/>
+<path d="M564 696 H588" class="w-soft"/>
+<circle cx="600" cy="696" r="2" class="dot-ink"/>
+<circle cx="610" cy="696" r="2" class="dot-ink"/>
+<circle cx="620" cy="696" r="2" class="dot-ink"/>
+<circle cx="630" cy="696" r="2" class="dot-ink"/>
+<circle cx="640" cy="696" r="2" class="dot-ink"/>
+<circle cx="650" cy="696" r="2" class="dot-ink"/>
+<rect x="664" y="692" width="12" height="8" rx="2" class="lock"/>
+<rect x="744" y="652" width="112" height="56" rx="4" class="tbl"/>
+<rect x="744.5" y="666" width="111" height="14" class="tbl-row-a"/>
+<path d="M744 666 H856" class="w-rule"/>
+<path d="M744 680 H856" class="w-rule"/>
+<path d="M744 694 H856" class="w-rule"/>
+<path d="M780 652 V708" class="w-rule"/>
+<path d="M820 652 V708" class="w-rule"/>
+<rect x="924" y="652" width="112" height="56" rx="4" class="tbl"/>
+<rect x="932" y="660" width="40" height="8" rx="2" class="trk-a"/>
+<rect x="976" y="660" width="52" height="8" rx="2" class="trk"/>
+<rect x="932" y="674" width="64" height="8" rx="2" class="trk"/>
+<rect x="1000" y="674" width="28" height="8" rx="2" class="trk"/>
+<path d="M934 694.0 V698.0" class="w-soft"/>
+<path d="M942 692.0 V700.0" class="w-soft"/>
+<path d="M950 690.0 V702.0" class="w-soft"/>
+<path d="M958 693.0 V699.0" class="w-soft"/>
+<path d="M966 691.0 V701.0" class="w-soft"/>
+<path d="M974 689.0 V703.0" class="w-soft"/>
+<path d="M982 692.0 V700.0" class="w-soft"/>
+<path d="M990 694.0 V698.0" class="w-soft"/>
+<path d="M998 691.0 V701.0" class="w-soft"/>
+<path d="M1006 693.0 V699.0" class="w-soft"/>
+<path d="M1014 690.0 V702.0" class="w-soft"/>
+<path d="M1022 692.0 V700.0" class="w-soft"/>
+<path d="M988 656 V704" class="w-acc"/>
+<rect x="1192" y="208" width="336" height="96" rx="6" class="n-card"/>
+<rect x="1204" y="220" width="32" height="32" rx="6" class="ibox"/>
+<use href="#i-plug" x="1210" y="226" width="20" height="20" class="ic-m"/>
+<text x="1248" y="241" class="t-name">Apify MCP</text>
+<rect x="1476" y="224" width="40" height="20" rx="4" class="chip"/>
+<text x="1496.0" y="237.5" class="t-chip" text-anchor="middle">MCP</text>
+<rect x="1248" y="268" width="56" height="20" rx="4" class="chip"/>
+<text x="1276.0" y="281.5" class="t-chip" text-anchor="middle">TikTok</text>
+<rect x="1312" y="268" width="28" height="20" rx="4" class="chip"/>
+<text x="1326.0" y="281.5" class="t-chip" text-anchor="middle">IG</text>
+<rect x="1348" y="268" width="76" height="20" rx="4" class="chip"/>
+<text x="1386.0" y="281.5" class="t-chip" text-anchor="middle">Pinterest</text>
+<rect x="1192" y="336" width="336" height="264" rx="6" class="n-card-strong"/>
+<rect x="1204" y="346" width="32" height="32" rx="6" class="ibox-a"/>
+<use href="#i-clapper" x="1210" y="352" width="20" height="20" class="ic-a"/>
+<rect x="1244" y="361" width="60" height="9" rx="2" class="hl"/>
+<text x="1248" y="368" class="t-name">VidLab</text>
+<rect x="1444" y="352" width="72" height="20" rx="4" class="chip-a"/>
+<text x="1480.0" y="365.5" class="t-chip-a" text-anchor="middle">5 MODELS</text>
+<path d="M1204 388 H1516" class="w-rule"/>
+<use href="#i-clip" x="1212" y="398" width="20" height="20" class="ic-m"/>
+<text x="1244" y="413" class="t-model">VidLab 1.5</text>
+<rect x="1452" y="398" width="64" height="20" rx="4" class="chip"/>
+<text x="1484.0" y="411.5" class="t-chip" text-anchor="middle">VIDEO</text>
+<path d="M1204 428 H1516" class="w-rule"/>
+<use href="#i-clip" x="1212" y="438" width="20" height="20" class="ic-m"/>
+<text x="1244" y="453" class="t-model">Vidra 3.0</text>
+<rect x="1452" y="438" width="64" height="20" rx="4" class="chip"/>
+<text x="1484.0" y="451.5" class="t-chip" text-anchor="middle">VIDEO</text>
+<path d="M1204 468 H1516" class="w-rule"/>
+<use href="#i-image" x="1212" y="478" width="20" height="20" class="ic-m"/>
+<text x="1244" y="493" class="t-model">Image 1.5</text>
+<rect x="1452" y="478" width="64" height="20" rx="4" class="chip"/>
+<text x="1484.0" y="491.5" class="t-chip" text-anchor="middle">IMAGE</text>
+<path d="M1204 508 H1516" class="w-rule"/>
+<use href="#i-mic" x="1212" y="518" width="20" height="20" class="ic-m"/>
+<text x="1244" y="533" class="t-model">MiniMax Speech 2.8</text>
+<rect x="1452" y="518" width="64" height="20" rx="4" class="chip"/>
+<text x="1484.0" y="531.5" class="t-chip" text-anchor="middle">VOICE</text>
+<path d="M1204 548 H1516" class="w-rule"/>
+<use href="#i-note" x="1212" y="558" width="20" height="20" class="ic-m"/>
+<text x="1244" y="573" class="t-model">Suno V6</text>
+<rect x="1452" y="558" width="64" height="20" rx="4" class="chip"/>
+<text x="1484.0" y="571.5" class="t-chip" text-anchor="middle">MUSIC</text>
+<rect x="1192" y="624" width="336" height="96" rx="6" class="n-card"/>
+<rect x="1204" y="636" width="32" height="32" rx="6" class="ibox"/>
+<use href="#i-grid" x="1210" y="642" width="20" height="20" class="ic-m"/>
+<text x="1248" y="657" class="t-name">UGC Formats</text>
+<rect x="1244" y="671" width="100" height="7" rx="2" class="hl"/>
+<text x="1248" y="677" class="t-desc">Winning ad bank</text>
+<rect x="1392" y="644" width="24" height="44" rx="3" class="thumb"/>
+<circle cx="1404" cy="657" r="4" class="head"/>
+<path d="M1397 670 H1411" class="w-soft"/>
+<path d="M1397 676 H1407" class="w-soft"/>
+<path d="M1397 682 H1409" class="w-soft"/>
+<rect x="1424" y="644" width="24" height="44" rx="3" class="thumb-a"/>
+<circle cx="1436" cy="657" r="4" class="head-a"/>
+<path d="M1429 670 H1443" class="w-soft"/>
+<path d="M1429 676 H1439" class="w-soft"/>
+<path d="M1429 682 H1441" class="w-soft"/>
+<rect x="1456" y="644" width="24" height="44" rx="3" class="thumb"/>
+<circle cx="1468" cy="657" r="4" class="head"/>
+<path d="M1461 670 H1475" class="w-soft"/>
+<path d="M1461 676 H1471" class="w-soft"/>
+<path d="M1461 682 H1473" class="w-soft"/>
+<rect x="1488" y="644" width="24" height="44" rx="3" class="thumb"/>
+<circle cx="1500" cy="657" r="4" class="head"/>
+<path d="M1493 670 H1507" class="w-soft"/>
+<path d="M1493 676 H1503" class="w-soft"/>
+<path d="M1493 682 H1505" class="w-soft"/>
+<rect x="72" y="808" width="472" height="56" rx="6" class="n-card"/>
+<rect x="84" y="820" width="32" height="32" rx="6" class="ibox"/>
+<use href="#i-laptop" x="90" y="826" width="20" height="20" class="ic-m"/>
+<text x="128" y="833" class="t-name">Local Mac / Linux</text>
+<text x="128" y="852" class="t-desc">on your machine</text>
+<rect x="432" y="824" width="100" height="24" rx="4" class="chip-code"/>
+<text x="482.0" y="839.5" class="t-code" text-anchor="middle">bun run dev</text>
+<rect x="564" y="808" width="472" height="56" rx="6" class="n-card"/>
+<rect x="576" y="820" width="32" height="32" rx="6" class="ibox"/>
+<use href="#i-cloud" x="582" y="826" width="20" height="20" class="ic-m"/>
+<rect x="616" y="826" width="142" height="9" rx="2" class="hl"/>
+<text x="620" y="833" class="t-name">Cloudflare Tunnel</text>
+<text x="620" y="852" class="t-desc">remote access</text>
+<rect x="908" y="824" width="116" height="24" rx="4" class="chip-code"/>
+<text x="966.0" y="839.5" class="t-code" text-anchor="middle">trycloudflare</text>
+<rect x="1056" y="808" width="472" height="56" rx="6" class="n-card"/>
+<rect x="1068" y="820" width="32" height="32" rx="6" class="ibox"/>
+<use href="#i-box" x="1074" y="826" width="20" height="20" class="ic-m"/>
+<text x="1112" y="833" class="t-name">Docker</text>
+<text x="1112" y="852" class="t-desc">isolated container</text>
+<rect x="1432" y="824" width="84" height="24" rx="4" class="chip-code"/>
+<text x="1474.0" y="839.5" class="t-code" text-anchor="middle">container</text>
+<circle cx="560" cy="272" r="3" class="dot-acc"/>
+<circle cx="892" cy="272" r="3" class="dot-acc"/>
+<circle cx="400" cy="272" r="3" class="dot-acc"/>
+<circle cx="800" cy="272" r="3" class="dot-acc"/>
+  </svg>
+
+  <div class="eyebrow">Architecture · <b>Machina's UGC Studio</b></div>
+  <h1>One local studio connecting your agent,<br><mark>4 skills</mark>, and every model.</h1>
+
+  <div class="stats">
+    <div class="stat"><div class="n">3</div><div class="l">AGENTS</div></div>
+    <div class="stat a"><div class="n">4</div><div class="l">SKILLS</div></div>
+    <div class="stat"><div class="n">5</div><div class="l">MODELS</div></div>
+    <div class="stat"><div class="n">3</div><div class="l">DEPLOYS</div></div>
+  </div>
+  <div class="legend">
+    <span><i></i>DRIVES</span>
+    <span><i class="m"></i>CALLS</span>
+    <span><i class="d"></i>RETURNS</span>
+  </div>
+</body>
+</html>

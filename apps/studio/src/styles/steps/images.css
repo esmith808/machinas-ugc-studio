@@ -1,0 +1,172 @@
+/* Step 3 — Reference Images: the asset list, the variation grid and the recipe. */
+
+.asset-list {
+  position: sticky;
+  top: calc(var(--bar-h) + var(--steps-h) + 20px);
+  display: grid;
+  gap: 18px;
+}
+.asset-group ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+.asset-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 2px;
+  width: 100%;
+  padding: 8px 10px 8px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--aiops-text-body);
+  font: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+.asset-row:hover { background: var(--aiops-hover); color: var(--aiops-text); }
+.asset-row.is-on { background: var(--aiops-surface); color: var(--aiops-text); box-shadow: var(--studio-lift); }
+.asset-thumb { grid-row: 1 / 3; display: grid; place-items: center; width: 44px; height: 56px; overflow: hidden; border-radius: 8px; background: var(--aiops-subtle); color: var(--aiops-text-muted); }
+.asset-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.asset-row.is-on .asset-thumb { box-shadow: var(--studio-ring); }
+.asset-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--aiops-mark);
+}
+.asset-row.is-hero .asset-dot { border-color: var(--aiops-ok); background: var(--aiops-ok); }
+.asset-row.is-open .asset-dot { border-color: var(--aiops-amber); }
+.asset-name {
+  align-self: end;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 600;
+}
+.asset-meta {
+  align-self: start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--aiops-text-muted);
+}
+.asset-add { justify-self: start; }
+.asset-new { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--aiops-border); border-radius: 10px; background: var(--aiops-canvas); }
+
+.variants {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(204px, 1fr));
+}
+.variant {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  max-width: 320px;
+}
+.variant .frame { border-radius: var(--studio-tile); transition: box-shadow 150ms ease, opacity 200ms ease; }
+.variant.is-hero .frame { box-shadow: var(--studio-ring); }
+/* Once a hero is locked the others step back, so the choice reads at a glance. */
+.variant.is-rest .frame { opacity: 0.6; }
+.variant.is-rest:hover .frame, .variant.is-rest:focus-within .frame { opacity: 1; }
+.variant-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 13px;
+}
+.variant-v { font-size: 17px; font-weight: 700; color: var(--aiops-text); }
+.variant-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.variant-actions .btn-plain { height: 40px; padding: 0 12px; font-size: 15px; }
+.variant-actions .btn-plain.is-on { border-color: var(--aiops-ok); background: var(--aiops-ok-tint); }
+.variant-actions .btn-plain.is-on .i { color: var(--aiops-ok); }
+
+.fix {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(320px, 78vw);
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--aiops-border-strong);
+  border-radius: 12px;
+  background: var(--aiops-surface);
+  box-shadow: var(--aiops-shadow);
+}
+.variants > .variant:nth-child(4n) .fix, .variants > .variant:nth-child(4n - 1) .fix { left: auto; right: 0; }
+.fix-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; line-height: 22px; color: var(--aiops-text); }
+.fix-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.handle.is-on { border-color: var(--aiops-accent-line); background: var(--aiops-accent-tint); color: var(--aiops-text); }
+
+.lineage { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; line-height: 20px; color: var(--aiops-text-muted); }
+.lineage li { display: inline-flex; align-items: center; gap: 4px; }
+.lineage-step { display: inline-flex; align-items: center; gap: 2px; }
+.lineage-step .i { width: 15px; height: 15px; }
+.lineage-fix { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lineage-v { height: 28px; padding: 0 8px; border: 1px solid var(--aiops-border); border-radius: 999px; background: var(--aiops-canvas); color: var(--aiops-text); font: 500 13px/20px var(--aiops-font-sans); cursor: pointer; }
+.lineage-v:hover { border-color: var(--aiops-border-strong); }
+.lineage-v.is-on { border-color: var(--aiops-ok); }
+.lineage .badge .i { color: var(--aiops-ok); }
+
+.seeds { display: grid; gap: 6px; }
+.seed-row, .seed-pick { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.seed-pick { padding: 8px; border: 1px solid var(--aiops-border); border-radius: 10px; background: var(--aiops-subtle); max-height: 232px; overflow-y: auto; }
+.seed {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 56px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--aiops-border);
+  border-radius: 8px;
+  background: var(--studio-stage);
+  color: var(--studio-on-stage-muted);
+  cursor: pointer;
+  transition: border-color 150ms ease, opacity 150ms ease, scale 120ms var(--aiops-ease-enter);
+}
+.seed img { width: 100%; height: 100%; object-fit: cover; }
+.seed:hover:not(:disabled) { border-color: var(--aiops-border-strong); }
+.seed:active:not(:disabled) { scale: 0.96; }
+.seed:disabled { opacity: 0.4; cursor: default; }
+.seed.is-on { box-shadow: var(--studio-ring); }
+.seed.is-add { background: var(--aiops-canvas); color: var(--aiops-text-muted); border-style: dashed; }
+.seed.is-missing { border-style: dashed; }
+.seed .i { width: 18px; height: 18px; }
+.seed-tick { position: absolute; right: 3px; bottom: 3px; width: 14px; height: 14px; padding: 2px; border-radius: 50%; background: var(--aiops-accent); color: var(--aiops-accent-text); }
+
+.review { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.review .btn-plain { height: 44px; padding: 0 10px; font-size: 15px; }
+.review .approve.is-on { border-color: var(--aiops-ok); background: var(--aiops-ok-tint); }
+.review .approve.is-on .i { color: var(--aiops-ok); }
+.review .approve:hover:not(:disabled) .i { color: var(--aiops-ok); }
+.review .reject.is-on { background: var(--aiops-hover); border-color: var(--aiops-mark); color: var(--aiops-text); }
+
+@media (max-width: 859px) {
+  .asset-list { position: static; }
+  .variants { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

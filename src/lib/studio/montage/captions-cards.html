@@ -1,0 +1,381 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Captions + cards overlay</title>
+<!--
+  The overlay layer for a cut that wants cards on top of its captions: native captions plus
+  six sticker kinds (hook, proof, temp, whisk, receipt, cta) placed by timeline.overlays.
+
+  Contract (shared by every overlay template): window.setup(timeline) once, then window.render(t)
+  per frame, which draws time t and returns a signature of what it drew.
+  timeline.style = { font_px, y_px } sets the caption size and where its box starts.
+  An overlay event may carry `slots: { name: "text" }` to replace the copy of any element marked
+  data-slot="name" inside its card, and `top` to move the card. Unknown kinds are skipped.
+  A project that needs its own art keeps its own template at edit/overlay/overlay.html.
+-->
+<style>
+  :root {
+    --emerald: #12C46E;
+    --emerald-deep: #0A8F4F;
+    --pink: #FF3D8B;
+    --coral: #FF4A4A;
+    --ink: #111311;
+    --muted: #6E7470;
+    --jade: #6FD13A;
+    --olive: #8C7F45;
+    --highlight: #FFE23F;
+    --card-shadow: 0 22px 50px rgba(0, 0, 0, .28), 0 4px 12px rgba(0, 0, 0, .14);
+    --ui: "SF Pro Display", -apple-system, system-ui, "Helvetica Neue", "Apple Color Emoji", sans-serif;
+    --cap: "SF Pro Rounded", "SF Pro Display", -apple-system, "Helvetica Neue", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; background: transparent; overflow: hidden; }
+  body { position: relative; font-family: var(--ui); -webkit-font-smoothing: antialiased; }
+  .layer { position: absolute; left: 0; width: 1080px; display: flex; flex-direction: column;
+           align-items: center; opacity: 0; will-change: transform, opacity; }
+
+  /* ---------- captions (pure native TikTok default: zero effects) ---------- */
+  #cap { top: 1428px; height: 100px; justify-content: center; }
+  #cap .line { position: relative; display: flex; gap: 0; align-items: center; }
+  #cap .w { position: relative; z-index: 1; padding: 0 7px; font-family: var(--cap); font-weight: 700;
+            font-size: 64px; line-height: 80px; letter-spacing: -0.3px; text-transform: none;
+            color: #fff; -webkit-text-stroke: 9px #000; paint-order: stroke fill; white-space: nowrap; }
+
+  /* ---------- shared pills / cards ---------- */
+  .pill-l { border-radius: 999px; padding: 18px 40px 20px; font-weight: 850; letter-spacing: -.5px;
+            box-shadow: var(--card-shadow); white-space: nowrap; }
+  .card { background: #fff; border-radius: 36px; box-shadow: var(--card-shadow); color: var(--ink); }
+  .eyebrow { font-size: 26px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
+
+  /* ---------- hook ---------- */
+  #hook { top: 236px; gap: 0; }
+  #hook .p1 { background: linear-gradient(180deg, #FF5A4E, #F2362F); color: #fff; font-size: 52px; }
+  #hook .p2 { background: #fff; color: var(--ink); font-size: 46px; margin-top: -8px; }
+
+  /* ---------- proof (colour check) ---------- */
+  #proof { top: 0; }
+  #proof .card { width: 860px; padding: 26px 30px 30px; }
+  #proof .head { display: flex; justify-content: center; margin-bottom: 18px; }
+  #proof .cols { display: grid; grid-template-columns: 1fr 64px 1fr; align-items: center; }
+  #proof .col { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  #proof .sw { width: 100%; height: 170px; border-radius: 26px; position: relative; overflow: hidden;
+               box-shadow: inset 0 0 0 2px rgba(0,0,0,.06); }
+  #proof .sw svg { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: soft-light; }
+  #proof .sw.jade { background: radial-gradient(120% 90% at 30% 25%, #A4F25B 0%, #6FD13A 45%, #3FA61F 100%); }
+  #proof .sw.olive { background: radial-gradient(120% 90% at 30% 25%, #A99C63 0%, #8C7F45 50%, #645731 100%); }
+  #proof .lab { text-align: center; line-height: 1.12; }
+  #proof .lab b { display: block; font-size: 36px; font-weight: 850; letter-spacing: -.4px; }
+  #proof .lab span { font-size: 29px; font-weight: 700; }
+  #proof .col.good .lab span { color: var(--emerald-deep); }
+  #proof .col.bad .lab span { color: #85773F; }
+  #proof .vs { width: 56px; height: 56px; border-radius: 50%; background: var(--ink); color: #fff;
+               font-weight: 900; font-size: 22px; display: grid; place-items: center; margin: 0 auto;
+               transform: translateY(-34px); }
+
+  /* ---------- temperature badge ---------- */
+  #temp { top: 300px; }
+  #temp .card { display: flex; align-items: center; gap: 22px; padding: 26px 44px 26px 32px; border-radius: 40px; }
+  #temp .thermo { width: 70px; height: 170px; }
+  #temp .deg { font-size: 156px; font-weight: 900; letter-spacing: -6px; line-height: .9; color: var(--emerald-deep); }
+  #temp .old { position: relative; font-size: 44px; font-weight: 800; color: #9AA09C; margin-left: 6px; align-self: flex-start; margin-top: 18px; }
+  #temp .old i { position: absolute; left: -6px; right: -6px; top: 52%; height: 6px; border-radius: 3px;
+                 background: var(--coral); transform-origin: left center; }
+  #temp .tag { margin-top: -18px; background: linear-gradient(180deg, #FF5A4E, #F2362F); color: #fff; font-size: 50px; }
+  #temp .tag u { text-decoration: none; background: var(--highlight); color: var(--ink); border-radius: 10px; padding: 0 10px; margin: 0 2px; }
+
+  /* ---------- whisk ---------- */
+  #whisk { top: 0; }
+  #whisk .pill-l { display: flex; align-items: center; gap: 22px; background: #fff; color: var(--ink);
+                   font-size: 48px; padding: 14px 40px 14px 14px; }
+  #whisk .ico { width: 96px; height: 96px; border-radius: 50%; background: var(--emerald); display: grid; place-items: center; }
+  #whisk .ico svg { width: 72px; height: 72px; overflow: visible; }
+  #whisk em { font-style: normal; color: var(--emerald-deep); }
+
+  /* ---------- receipt ---------- */
+  #receipt { top: 196px; }
+  #receipt .card { width: 860px; padding: 28px 40px 46px; border-radius: 30px 30px 0 0;
+                   -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 18px) no-repeat,
+                     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 36px 18px repeat-x; }
+  #receipt .top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 18px;
+                  border-bottom: 3px dashed #D9DDD9; margin-bottom: 8px; }
+  #receipt .row { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+  #receipt .row + .row { border-top: 2px solid #EEF0EE; }
+  #receipt .name { font-size: 38px; font-weight: 750; letter-spacing: -.4px; display: flex; align-items: center; gap: 14px; }
+  #receipt .dot { width: 22px; height: 22px; border-radius: 50%; }
+  #receipt .price { text-align: right; line-height: 1.05; }
+  #receipt .price b { position: relative; display: inline-block; font-size: 50px; font-weight: 900; letter-spacing: -1px; padding: 0 8px; }
+  #receipt .price small { display: block; font-size: 27px; font-weight: 700; color: var(--muted); margin-top: 4px; }
+  #receipt .r1 b { color: #2A2E2B; }
+  #receipt .r1 .strike { position: absolute; left: 0; right: 0; top: 56%; height: 5px; border-radius: 3px;
+                         background: var(--coral); transform-origin: left center; }
+  #receipt .r2 b { color: var(--emerald-deep); }
+  #receipt .hl { position: absolute; left: -4px; right: -4px; top: 14%; bottom: 6%; z-index: -1;
+                 background: var(--highlight); border-radius: 8px 14px 10px 16px; transform-origin: left center;
+                 transform: skewX(-8deg) scaleX(0); }
+  #receipt .r2 b span { position: relative; z-index: 1; }
+  #receipt .save { margin-top: 14px; align-self: center; background: var(--emerald); color: #fff;
+                   font-size: 34px; padding: 12px 30px 14px; border-radius: 999px; font-weight: 850; }
+  #receipt .foot { display: flex; justify-content: center; }
+
+  /* ---------- CTA ---------- */
+  #cta { top: 250px; }
+  #cta .pill-l { display: flex; align-items: center; gap: 18px; background: var(--ink); color: #fff; font-size: 46px; padding: 18px 36px 20px 28px; }
+  #cta .tin { width: 54px; height: 54px; border-radius: 14px; background: #0F3B2B; display: grid; place-items: center;
+              font-size: 15px; font-weight: 900; letter-spacing: 1px; color: #F5D7DE; line-height: 1; text-align: center; }
+  #cta .arrow { display: inline-block; color: var(--highlight); font-weight: 900; }
+</style>
+</head>
+<body>
+  <!-- noise texture reused by both swatches -->
+  <svg width="0" height="0" style="position:absolute">
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0"/></filter>
+  </svg>
+
+  <div id="hook" class="layer">
+    <div class="pill-l p1" data-slot="line1">⚠️ Stop paying $8 for café matcha</div>
+    <div class="pill-l p2" data-slot="line2">90-sec home version</div>
+  </div>
+
+  <div id="proof" class="layer">
+    <div class="card">
+      <div class="head"><div class="eyebrow" data-slot="title">Color check 👀</div></div>
+      <div class="cols">
+        <div class="col good">
+          <div class="sw jade"><svg><rect width="100%" height="100%" filter="url(#grain)"/></svg></div>
+          <div class="lab"><b data-slot="good">✅ KURO UJI</b><span data-slot="good_sub">First-Harvest</span></div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="col bad">
+          <div class="sw olive"><svg><rect width="100%" height="100%" filter="url(#grain)"/></svg></div>
+          <div class="lab"><b data-slot="bad">❌ Burnt $8</b><span data-slot="bad_sub">Café Matcha</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="temp" class="layer">
+    <div class="card">
+      <svg class="thermo" viewBox="0 0 70 170">
+        <rect x="23" y="6" width="24" height="122" rx="12" fill="#EEF1EE" stroke="#1B1F1C" stroke-width="5"/>
+        <rect class="merc" x="29" y="20" width="12" height="108" rx="6" fill="#FF4A3A"/>
+        <circle cx="35" cy="138" r="24" fill="#FF4A3A" stroke="#1B1F1C" stroke-width="5"/>
+        <g stroke="#1B1F1C" stroke-width="4" stroke-linecap="round"><path d="M52 34h9M52 58h9M52 82h9M52 106h9"/></g>
+      </svg>
+      <div class="deg" data-slot="value">80°C</div>
+      <div class="old"><span data-slot="old">100°C</span><i></i></div>
+    </div>
+    <div class="pill-l tag" data-slot="tag">hot, <u>NOT</u> boiling!</div>
+  </div>
+
+  <div id="whisk" class="layer">
+    <div class="pill-l">
+      <div class="ico"><svg viewBox="0 0 72 72">
+        <path class="wpath" d="M8 18 L22 56 L36 26 L50 56 L64 18" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle class="wdot" r="6.5" fill="#FFE23F" stroke="#0A8F4F" stroke-width="2.5"/>
+      </svg></div>
+      <div data-slot="label">Whisk in a <em>W / M</em> motion</div>
+    </div>
+  </div>
+
+  <div id="receipt" class="layer">
+    <div class="card">
+      <div class="top"><div class="eyebrow" data-slot="title">🧾 Price check</div><div class="eyebrow" data-slot="sub">1 iced matcha / day</div></div>
+      <div class="row r1">
+        <div class="name"><span class="dot" style="background:#B9A77A"></span><span data-slot="row1">Café Matcha</span></div>
+        <div class="price"><b><span data-slot="price1">$8.50 / cup</span><span class="strike"></span></b><small data-slot="note1">($255/mo)</small></div>
+      </div>
+      <div class="row r2">
+        <div class="name"><span class="dot" style="background:var(--emerald)"></span><span data-slot="row2">KURO UJI at home</span></div>
+        <div class="price"><b><i class="hl"></i><span data-slot="price2">$1.10 / cup</span></b><small data-slot="note2">($33/mo)</small></div>
+      </div>
+      <div class="foot"><div class="save" data-slot="save">You keep $222 / month</div></div>
+    </div>
+  </div>
+
+  <div id="cta" class="layer">
+    <div class="pill-l"><div class="tin" data-slot="badge">KURO<br>UJI</div><span data-slot="label">Starter set — link below</span> <span class="arrow">↓</span></div>
+  </div>
+
+  <div id="cap" class="layer"><div class="line"></div></div>
+
+<script>
+(() => {
+  // ------------------------------------------------------------- math
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const lerp = (a, b, p) => a + (b - a) * p;
+  const outBack = x => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2; };
+  const outCubic = x => 1 - (1 - x) ** 3;
+  const inOutCubic = x => x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;
+  const r3 = x => Math.round(x * 1000) / 1000;
+  const $ = (s, root = document) => root.querySelector(s);
+
+  let TL = null;
+  const state = {};   // signature of everything drawn this frame
+
+  /** Pop-in/out envelope for an event window. Returns null when not visible. */
+  function env(t, s, e, inD = .26, outD = .18) {
+    if (t < s || t >= e) return null;
+    return { i: clamp((t - s) / inD), o: clamp((e - t) / outD), t: t - s };
+  }
+
+  /** Apply transform/opacity to an element and record it in the frame signature. */
+  function put(key, el, { op = 1, x = 0, y = 0, s = 1, rot = 0 } = {}) {
+    const v = [r3(op), r3(x), r3(y), r3(s), r3(rot)];
+    state[key] = v;
+    el.style.opacity = v[0];
+    el.style.transform = `translate(${v[1]}px, ${v[2]}px) scale(${v[3]}) rotate(${v[4]}deg)`;
+  }
+
+  /** Standard sticker pop: overshoot scale in, quick shrink-fade out. */
+  function pop(e, { from = .6, rise = 26, rot = 0 } = {}) {
+    if (!e) return { op: 0 };
+    const pi = outBack(e.i), po = outCubic(e.o);
+    return { op: Math.min(clamp(e.i * 3), po), y: (1 - outCubic(e.i)) * rise - (1 - po) * 14,
+             s: lerp(from, 1, pi) * lerp(.9, 1, po), rot };
+  }
+  const hide = (key, el) => put(key, el, { op: 0 });
+
+  // ------------------------------------------------------------- captions
+  const cap = $('#cap'), line = $('#cap .line');
+  let capIdx = -1, capWords = [], base = 64;
+
+  function buildCaption(i) {
+    line.textContent = '';
+    capWords = TL.captions[i].words.map(w => {
+      const el = document.createElement('span');
+      el.className = 'w';
+      el.textContent = w.text;
+      el.style.fontSize = base + 'px';
+      el.style.lineHeight = (base + 16) + 'px';
+      line.appendChild(el);
+      return el;
+    });
+    // fit inside the 880px centre safe area
+    let size = base;
+    while (line.scrollWidth > 880 && size > base - 20) {
+      size -= 2;
+      capWords.forEach(el => { el.style.fontSize = size + 'px'; });
+    }
+    capIdx = i;
+  }
+
+  function renderCaption(t) {
+    const i = TL.captions.findIndex(c => t >= c.start && t < c.end);
+    if (i < 0) { hide('cap', cap); state.capw = null; return; }
+    if (i !== capIdx) buildCaption(i);
+    state.capw = [i];
+    put('cap', cap, { op: 1, s: 1, y: 0 });
+  }
+
+  // ------------------------------------------------------------- overlays
+  const R = {
+    hook(t, o) {
+      const L = $('#hook'), p1 = $('#hook .p1'), p2 = $('#hook .p2');
+      const e = env(t, o.start, o.end, .3, .2);
+      if (!e) return hide('hook', L);
+      put('hook', L, { op: 1 });
+      put('hook1', p1, pop(env(t, o.start + .04, o.end, .3, .2), { rot: -2.5 }));
+      put('hook2', p2, pop(env(t, o.start + .2, o.end, .3, .2), { rot: 1.8 }));
+    },
+    proof(t, o) {
+      const L = $('#proof');
+      const e = env(t, o.start, o.end, .3, .18);
+      if (!e) return hide('proof', L);
+      L.style.top = (o.top ?? 600) + 'px';
+      put('proof', L, pop(e, { from: .8, rise: 40 }));
+      put('proofA', $('#proof .good'), pop(env(t, o.start + .14, o.end, .28, .18), { from: .5, rise: 10 }));
+      put('proofB', $('#proof .bad'), pop(env(t, o.start + .32, o.end, .28, .18), { from: .5, rise: 10 }));
+    },
+    temp(t, o) {
+      const L = $('#temp');
+      const e = env(t, o.start, o.end, .2, .18);
+      if (!e) return hide('temp', L);
+      // slam: big -> settle, then a gentle breathing pulse
+      const p = outBack(e.i);
+      const breathe = 1 + .018 * Math.sin(e.t * 2 * Math.PI * 1.1) * clamp((e.t - .3) * 3);
+      put('temp', L, { op: Math.min(clamp(e.i * 4), outCubic(e.o)), s: lerp(1.7, 1, p) * breathe * lerp(.9, 1, outCubic(e.o)),
+                       rot: lerp(-9, -3, p) });
+      put('tempTag', $('#temp .tag'), pop(env(t, o.start + .32, o.end, .26, .18), { from: .4, rot: 2 }));
+      const merc = $('#temp .merc');
+      const fill = outCubic(clamp((e.t - .1) / .6)) * .8;  // rises to the 80% mark
+      merc.setAttribute('y', r3(128 - 108 * fill)); merc.setAttribute('height', r3(108 * fill));
+      const strike = $('#temp .old i');
+      const sp = inOutCubic(clamp((e.t - .55) / .3));
+      strike.style.transform = `scaleX(${r3(sp)}) rotate(-8deg)`;
+      state.tempx = [r3(fill), r3(sp)];
+    },
+    whisk(t, o) {
+      const L = $('#whisk');
+      const e = env(t, o.start, o.end, .28, .18);
+      if (!e) return hide('whisk', L);
+      L.style.top = (o.top ?? 1010) + 'px';
+      put('whisk', L, pop(e, { from: .6, rot: -1.5 }));
+      const path = $('#whisk .wpath'), dot = $('#whisk .wdot');
+      const len = path.getTotalLength();
+      const draw = outCubic(clamp((e.t - .1) / .5));
+      path.style.strokeDasharray = len;
+      path.style.strokeDashoffset = r3(len * (1 - draw));
+      // after drawing, a dot traces the W back and forth like the whisk
+      const ph = Math.max(0, e.t - .6) / .9;
+      const k = ph % 2 < 1 ? ph % 1 : 1 - ph % 1;
+      const pt = path.getPointAtLength(len * (draw < 1 ? draw : inOutCubic(k)));
+      dot.setAttribute('cx', r3(pt.x)); dot.setAttribute('cy', r3(pt.y));
+      state.whiskx = [r3(draw), r3(pt.x), r3(pt.y)];
+    },
+    receipt(t, o) {
+      const L = $('#receipt');
+      const e = env(t, o.start, o.end, .32, .2);
+      if (!e) return hide('receipt', L);
+      const m = { row1: o.start + .3, row2: o.start + .9, sweep: o.start + 1.2, ...o.marks };
+      put('receipt', L, pop(e, { from: .82, rise: 44 }));
+      put('rc1', $('#receipt .r1'), pop(env(t, m.row1, o.end + 1, .26, 1), { from: .7, rise: 12 }));
+      put('rc2', $('#receipt .r2'), pop(env(t, m.row2, o.end + 1, .26, 1), { from: .7, rise: 12 }));
+      const sw = inOutCubic(clamp((t - m.sweep) / .45));
+      $('#receipt .hl').style.transform = `skewX(-8deg) scaleX(${r3(sw)})`;
+      const st = inOutCubic(clamp((t - m.sweep - .35) / .3));
+      $('#receipt .r1 .strike').style.transform = `scaleX(${r3(st)}) rotate(-3deg)`;
+      put('rcSave', $('#receipt .save'), pop(env(t, m.sweep + .6, o.end + 1, .28, 1), { from: .5, rise: 10 }));
+      state.rcx = [r3(sw), r3(st)];
+    },
+    cta(t, o) {
+      const L = $('#cta');
+      const e = env(t, o.start, o.end + .01, .3, .001);
+      if (!e) return hide('cta', L);
+      put('cta', L, pop(e, { from: .6, rot: -1.5 }));
+      const bob = Math.abs(Math.sin(e.t * Math.PI * 2.2)) * 10;
+      $('#cta .arrow').style.transform = `translateY(${r3(bob)}px)`;
+      state.ctax = r3(bob);
+    },
+  };
+
+  /** Replace the copy of a card with the event's own words (text only, never markup). */
+  function fillSlots(o) {
+    const layer = document.getElementById(o.kind);
+    if (!layer || !o.slots) return;
+    for (const [name, text] of Object.entries(o.slots)) {
+      const el = layer.querySelector(`[data-slot="${CSS.escape(name)}"]`);
+      if (el && typeof text === 'string') el.textContent = text;
+    }
+  }
+
+  window.setup = timeline => {
+    TL = timeline;
+    capIdx = -1;
+    const style = TL.style || {};
+    base = Number(style.font_px) || 64;
+    cap.style.top = (Number(style.y_px) || 1428) + 'px';
+    TL.overlays = (TL.overlays || []).filter(o => R[o.kind]);
+    TL.overlays.forEach(fillSlots);
+  };
+  window.render = t => {
+    for (const k in state) delete state[k];
+    for (const kind in R) if (!TL.overlays.some(o => o.kind === kind)) hide(kind, document.getElementById(kind));
+    for (const o of TL.overlays) R[o.kind](t, o);
+    renderCaption(t);
+    return JSON.stringify(state);
+  };
+})();
+</script>
+</body>
+</html>

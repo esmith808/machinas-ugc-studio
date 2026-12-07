@@ -1,0 +1,19 @@
+{
+  "name": "machinas-ugc-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local AI UGC video production studio — Research (TikTok/Instagram/Pinterest via Apify), Script, Images, Clips, Audio, and Montage powered by VidLab.",
+  "scripts": {
+    "setup": "bun install && cd apps/studio && bun install && bun run build",
+    "build": "cd apps/studio && bun run build",
+    "start": "bun run src/cli.ts start",
+    "dev": "bun run src/cli.ts start --open",
+    "new": "bun run src/cli.ts new",
+    "typecheck": "bunx tsc --noEmit && cd apps/studio && bun run typecheck"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.7.3"
+  }
+}

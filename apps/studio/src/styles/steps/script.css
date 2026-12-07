@@ -1,0 +1,71 @@
+/* Step 2 — Brief & Script: the brief form, the editable script and the pace meters. */
+
+.save-state { display: inline-flex; align-items: center; gap: 6px; height: 36px; font-size: 15px; line-height: 22px; color: var(--aiops-text-muted); }
+.save-state .i { width: 17px; height: 17px; }
+.save-state.is-saved .i { color: var(--aiops-ok); }
+.save-state.is-conflict, .save-state.is-error { color: var(--aiops-accent-ink); }
+
+.brief-form { display: grid; gap: 16px; }
+.brief-nums { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.brief-nums .input { width: 76px; }
+.brief-budget { height: 44px; display: inline-flex; align-items: center; font-size: 17px; font-weight: 500; color: var(--aiops-text); }
+.brief-fields { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.brief-fields .is-wide { grid-column: 1 / -1; }
+
+.band { display: grid; gap: 6px; margin: 0 0 14px; }
+.band-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 13px; line-height: 20px; color: var(--aiops-text); }
+.band-word { color: var(--aiops-text-muted); }
+.band.is-in_band .band-word { color: var(--aiops-ok-text); }
+.band.is-fast .band-word { color: var(--aiops-accent-ink); }
+.band-track { position: relative; height: 6px; border-radius: 6px; background: var(--aiops-hover); }
+.band-zone { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--aiops-ok-tint); box-shadow: inset 0 0 0 1px var(--aiops-ok); }
+.band-mark { position: absolute; top: -4px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: var(--aiops-text); transition: left 400ms var(--aiops-ease-move); }
+.band.is-fast .band-mark { background: var(--aiops-accent); }
+.band.is-slow .band-mark { background: var(--aiops-amber); }
+
+.script { margin: 0; padding: 0; list-style: none; border: 1px solid var(--aiops-border); border-radius: var(--aiops-radius); background: var(--aiops-canvas); }
+.script-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 232px;
+  gap: 18px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--aiops-border);
+}
+.script-row:last-child { border-bottom: 0; }
+.script-n { display: grid; align-content: start; gap: 2px; padding-top: 4px; }
+.script-n .num { font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; color: var(--aiops-text); }
+.script-n .mono { color: var(--aiops-text-muted); }
+.script-main { display: grid; align-content: start; gap: 8px; min-width: 0; }
+.script-top { display: flex; gap: 8px; }
+.script-top .script-title { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.script-len .input { width: 60px; }
+.textarea.script-line { font-size: 18px; line-height: 28px; color: var(--aiops-text); }
+.script-extra { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px; align-items: start; }
+.script-tag { padding-top: 7px; font-size: 13px; line-height: 22px; color: var(--aiops-text-muted); }
+.script-side { display: grid; align-content: start; gap: 10px; padding-top: 4px; }
+.script + .keys { margin-top: 10px; }
+.flip { rotate: 180deg; }
+
+.pace { display: grid; gap: 6px; }
+.pace-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; line-height: 20px; color: var(--aiops-text-muted); }
+.pace-fit { font-weight: 500; color: var(--aiops-text); }
+.pace-track { height: 3px; border-radius: 3px; background: var(--aiops-hover); overflow: hidden; }
+.pace-track span { display: block; height: 100%; border-radius: 3px; background: var(--aiops-ok); transition: width 400ms var(--aiops-ease-move); }
+.pace.is-sparse .pace-track span { background: var(--aiops-mark); }
+.pace.is-tight .pace-track span { background: var(--aiops-amber); }
+.pace.is-over .pace-track span { background: var(--aiops-accent); }
+.pace.is-over .pace-fit { color: var(--aiops-accent-ink); }
+.pace.is-empty .pace-fit, .pace.is-sparse .pace-fit { color: var(--aiops-text-muted); }
+
+@media (max-width: 1099px) {
+  .script-row { grid-template-columns: 40px minmax(0, 1fr); }
+  .script-side { grid-column: 2; }
+}
+@media (max-width: 859px) {
+  .brief-fields { grid-template-columns: minmax(0, 1fr); }
+  .script-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .script-n { display: flex; align-items: baseline; gap: 8px; padding-top: 0; }
+  .script-side { grid-column: 1; }
+  .script-extra { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .script-tag { padding-top: 0; }
+}

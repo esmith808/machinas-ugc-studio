@@ -1,0 +1,43 @@
+/* Studio-only tokens. tokens.css stays a byte-mirror of the dashboard's; anything Studio
+   needs beyond it lives here. Media always sits on a dark stage, in both themes. */
+
+:root {
+  --studio-stage: oklch(0.11 0.004 25); /* behind every video and image */
+  --studio-on-stage: oklch(0.97 0 0); /* text and icons over media */
+  --studio-on-stage-muted: oklch(0.97 0 0 / 62%);
+  --studio-scrim: linear-gradient(to top, oklch(0.11 0.004 25 / 88%) 0%, oklch(0.11 0.004 25 / 52%) 46%, oklch(0.11 0.004 25 / 0%) 100%); /* bottom of tiles: dark enough for 15px white text */
+  --studio-veil: oklch(0.11 0.004 25 / 34%); /* a hovered pin, dimmed so its actions read */
+  --studio-chip: oklch(0.11 0.004 25 / 68%); /* small labels sitting on media */
+  --studio-chip-line: oklch(0.97 0 0 / 22%); /* hairline around a label on media */
+  --studio-lift-1: var(--aiops-text-muted); /* lift badge 5×–19× */
+  --studio-lift-2: var(--aiops-amber); /* lift badge 20×–99× */
+  --studio-lift-3: var(--aiops-accent); /* lift badge ≥ 100× */
+  --studio-ring: 0 0 0 2px var(--aiops-accent); /* saved item, locked winner, locked hero */
+}
+
+/* Recording scale. Studio is screen-recorded at 1440×900 for 1080p video, so it is drawn a size
+   up from the dashboard: body 15–16px, nothing under 13px, 44px controls, a 64px top bar, a 60px
+   stepper, rounder boxes. Sizes are stated in the stylesheets; the shared measures live here. */
+:root {
+  --aiops-radius: 16px; /* boxes (the dashboard's 12, a size up) */
+  --aiops-radius-control: 12px; /* buttons, inputs, rows */
+  --steps-h: 60px; /* the stepper; the top bar's 64px is set in app.css, after base.css */
+  --studio-tile: 12px; /* media tiles, stage frames */
+  --studio-lift: 0 0 0 1px var(--aiops-border), 0 1px 2px rgb(0 0 0 / 4%), 0 10px 28px rgb(0 0 0 / 7%); /* a card resting above the page */
+  --studio-glow: 0 0 0 1px oklch(0.65 0.2 25 / 55%), 0 4px 18px oklch(0.65 0.2 25 / 45%); /* the one hot thing on a tile: a ≥100× lift */
+  --studio-tint: linear-gradient(180deg, var(--aiops-accent-tint), transparent); /* a wash behind a hero block */
+  --studio-clear: transparent; /* a border that keeps its width and drops its line */
+  --studio-drop: 0 2px 10px rgb(0 0 0 / 24%); /* a pill or round button floating on media */
+  --studio-drop-soft: 0 2px 6px rgb(0 0 0 / 6%); /* the selected tab of a segmented row */
+  --studio-drop-tile: 0 14px 32px rgb(0 0 0 / 22%); /* a hovered video tile */
+  --studio-drop-stage: 0 24px 64px rgb(0 0 0 / 50%); /* the phone stage in scroll mode */
+  --studio-text-drop: 0 1px 4px rgb(0 0 0 / 60%); /* a label straight on video, no chip */
+  --studio-veil-pin: linear-gradient(to bottom, oklch(0.11 0.004 25 / 46%) 0%, oklch(0.11 0.004 25 / 12%) 42%, oklch(0.11 0.004 25 / 58%) 100%); /* a hovered pin: dark at both ends, where its actions sit */
+  --studio-blank: radial-gradient(120% 70% at 50% 30%, oklch(0.3 0.012 25) 0%, var(--studio-stage) 72%); /* a video not downloaded yet */
+  --studio-on-accent-fill: oklch(1 0 0 / 20%); /* a pill inside an accent button */
+  --studio-on-accent-line: oklch(1 0 0 / 40%); /* a key cap inside an accent button */
+  --studio-ok-line: color-mix(in oklch, var(--aiops-ok) 32%, transparent); /* the border of an ok-tinted card */
+}
+:root.dark {
+  --studio-lift: 0 0 0 1px var(--aiops-border), 0 1px 0 oklch(1 0 0 / 4%) inset, 0 14px 36px rgb(0 0 0 / 38%);
+}

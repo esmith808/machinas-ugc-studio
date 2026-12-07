@@ -1,0 +1,138 @@
+/* Projects home: one card per project, the cut first. */
+
+.pcards { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
+.pcard {
+  display: grid;
+  align-content: start;
+  overflow: hidden;
+  border-radius: var(--aiops-radius);
+  background: var(--aiops-surface);
+  box-shadow: var(--studio-lift);
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow 200ms ease, translate 250ms var(--aiops-ease-enter);
+}
+.pcard:hover { translate: 0 -3px; box-shadow: 0 0 0 1px var(--aiops-border-strong), var(--studio-lift); }
+.pcard:focus-visible { outline-offset: 3px; border-radius: var(--aiops-radius); }
+
+/* The poster: the cut on the dark stage, with its name and length on it. */
+.pcard-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 220px;
+  overflow: hidden;
+  background: var(--studio-stage);
+  color: var(--studio-on-stage);
+}
+.pcard-thumb > img, .pcard-thumb > video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; transition: scale 600ms var(--aiops-ease-enter); }
+.pcard:hover .pcard-thumb > img, .pcard:hover .pcard-thumb > video { scale: 1.03; }
+.pcard-thumb > .i { width: 32px; height: 32px; color: var(--studio-on-stage-muted); }
+.pcard-top { position: absolute; top: 12px; right: 12px; left: 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.pcard-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--studio-chip-line);
+  border-radius: 999px;
+  background: var(--studio-chip);
+  backdrop-filter: blur(10px);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--studio-on-stage);
+  white-space: nowrap;
+}
+.pcard-flag .i { width: 16px; height: 16px; }
+.pcard-flag.is-final .i { color: var(--aiops-ok); }
+.pcard-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--studio-chip-line);
+  border-radius: 50%;
+  background: var(--studio-chip);
+  backdrop-filter: blur(10px);
+  translate: -50% -50%;
+  transition: opacity 200ms ease, scale 200ms var(--aiops-ease-enter);
+}
+.pcard-play .i { width: 26px; height: 26px; fill: currentColor; translate: 2px 0; }
+.pcard:hover .pcard-play, .pcard:focus-visible .pcard-play { opacity: 0; scale: 0.8; }
+.pcard-over {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  gap: 10px;
+  padding: 72px 16px 16px;
+  background: var(--studio-scrim);
+}
+.pcard-title { font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.02em; color: var(--studio-on-stage); text-wrap: balance; }
+.pcard-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pcard-over .kind, .pcard-over .model, .pcard-over .badge { border-color: var(--studio-chip-line); background: var(--studio-chip); color: var(--studio-on-stage); backdrop-filter: blur(10px); }
+.pcard-over .model .i { color: var(--studio-on-stage-muted); }
+
+.pcard-body { display: grid; gap: 14px; padding: 16px; }
+.pcard-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.pcard-counts > div { display: grid; gap: 2px; min-width: 0; }
+.pcard-counts dt { display: flex; align-items: center; gap: 5px; font-size: 13px; line-height: 18px; color: var(--aiops-text-muted); }
+.pcard-counts dt .i { width: 14px; height: 14px; }
+.pcard-counts dd { margin: 0; font-size: 20px; line-height: 24px; font-weight: 700; letter-spacing: -0.01em; color: var(--aiops-text); }
+
+/* Six step pills: a filled pill is done, the red one is where the project is up to. */
+.pcard-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pcard-steps li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid var(--aiops-border);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--aiops-text-faint);
+}
+.pcard-steps li > span { min-width: 0; white-space: nowrap; }
+.pcard-steps .i { flex: none; width: 15px; height: 15px; }
+.pcard-steps li.is-done { border-color: var(--studio-clear); background: var(--aiops-ok-tint); color: var(--aiops-text); }
+.pcard-steps li.is-done .i { color: var(--aiops-ok); }
+.pcard-steps li.is-in_progress { border-color: var(--aiops-accent-line); background: var(--aiops-accent-tint); color: var(--aiops-text); }
+.pcard-steps li.is-in_progress .i { color: var(--aiops-accent-ink); }
+.pcard-steps li.is-stale { border-color: var(--aiops-amber); color: var(--aiops-text); }
+.pcard-steps li.is-stale .i { color: var(--aiops-amber); }
+.pcard-steps li.is-empty { border-style: dashed; }
+
+.pcard-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--aiops-border);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--aiops-text-muted);
+}
+.pcard-dir { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.pcard-dir .i { width: 16px; height: 16px; flex: none; }
+.pcard-dir .mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.pcard-foot .num { flex: none; white-space: nowrap; }

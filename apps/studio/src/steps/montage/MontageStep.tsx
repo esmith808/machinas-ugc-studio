@@ -21,6 +21,7 @@ import { previewTimeline } from "../../lib/montage.ts";
 import { createStore, type Store } from "../../lib/store.ts";
 import { useMontage } from "../../lib/useMontage.ts";
 import "../../styles/steps/montage.css";
+import { ExportGallery, useProjectExports } from "./NamedExports.tsx";
 import { BuildPanel, ExportPanel } from "./BuildPanel.tsx";
 import { CaptionEditor, OverlayCards } from "./CaptionEditor.tsx";
 import { CutPreview, type PlayerHandle } from "./OverlayPreview.tsx";
@@ -129,6 +130,7 @@ function FinalPlayer({
 export default function MontageStep({ detail: d }: StepProps) {
   const { file } = useStudio();
   const { project, summary } = d;
+  const exports = useProjectExports(summary.key, project.updated_at);
   const { montage, error } = useMontage(summary.key, project.updated_at);
   const time = useRef(createStore(0)).current;
   const handle = useRef<PlayerHandle | null>(null);
@@ -174,6 +176,7 @@ export default function MontageStep({ detail: d }: StepProps) {
       <PageHead icon={STEP_ICON.montage} title="Montage & Export" lead={summary.steps.montage.detail} />
       {error && !montage ? <p className="cap-note">The build state could not be read: {error}</p> : null}
 
+      <ExportGallery state={exports} />
       <div className="montage-top">
         <div className="montage-stage">
           {canPreview && hasCut ? (
@@ -218,10 +221,10 @@ export default function MontageStep({ detail: d }: StepProps) {
             ) : tab === "overlay" ? (
               <OverlayCards edit={project.edit} template={montage?.overlay.template ?? null} />
             ) : (
-              <ExportPanel d={d} montage={montage} />
+              <ExportPanel key={summary.key} d={d} montage={montage} onSaved={exports.refresh} />
             )}
           </div>
-          <BuildPanel d={d} montage={montage} />
+          <BuildPanel key={summary.key} d={d} montage={montage} entries={exports.exports} onSaved={exports.refresh} />
         </div>
       </div>
 

@@ -421,6 +421,23 @@ export interface MontageCut {
 }
 
 /** `GET /api/projects/:key/montage` */
+export interface NamedExport {
+  id: string;
+  title: string;
+  file: string;
+  sequence_ids: string[];
+}
+
+export interface PlayableExport extends NamedExport {
+  url: string;
+  size: number;
+}
+
+export interface ProjectExports {
+  exports: PlayableExport[];
+  unavailable: number;
+}
+
 export interface MontageState {
   /** Why nothing can be built yet (a clip without a winner…); null when a build can start. */
   problem: string | null;

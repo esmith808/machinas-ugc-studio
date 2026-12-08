@@ -70,6 +70,8 @@ export interface MontageResult {
 }
 
 export interface MontageRunOptions {
+  /** Read a selection snapshot and isolate its work and final directories. */
+  exportDir?: string;
   /** The stages to bring up to date. Default: all eight. */
   stages?: readonly MontageStageId[];
   /** Ignore every cache, the transcripts included. */
@@ -169,6 +171,7 @@ export function createPythonMontage(options: PythonMontageOptions = {}): Montage
 
   async function build(projectDir: string, run: MontageRunOptions): Promise<MontageResult> {
       const args = [python, script, "--project", projectDir, "--events", ...(run.stages ?? [])];
+      if (run.exportDir) args.push("--export-dir", run.exportDir);
       if (run.fresh) args.push("--fresh");
       if (run.voiceOnly) args.push("--voice-only");
       if (run.offline ?? true) args.push("--offline");

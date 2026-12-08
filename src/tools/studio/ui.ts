@@ -33,6 +33,7 @@ import {
   quoteJobRoute,
   retryJobRoute,
 } from "./ui/routes/jobs.ts";
+import { projectExportsRoute, saveCurrentExportRoute } from "./ui/routes/exports.ts";
 import { importGetHookdRoute, searchGetHookdRoute } from "./ui/routes/gethookd.ts";
 import { getLibraryItemRoute, listLibraryItemsRoute, listLibraryScrapesRoute, serveLibraryMedia } from "./ui/routes/library.ts";
 import { getMontageRoute, patchEditRoute, patchMusicRoute, patchVoiceRoute, revealInFinder, revealRoute, serveOverlayRoute } from "./ui/routes/montage.ts";
@@ -84,6 +85,8 @@ export const ROUTES: readonly Route[] = [
 
   // Voice, music and the montage build (the build itself is a job)
   ["GET", "/api/projects/:key/montage", getMontageRoute],
+  ["GET", "/api/projects/:key/exports", projectExportsRoute],
+  ["POST", "/api/projects/:key/exports", saveCurrentExportRoute],
   ["GET", "/api/projects/:key/overlay/*", serveOverlayRoute],
   ["PATCH", "/api/projects/:key/voice", patchVoiceRoute],
   ["PATCH", "/api/projects/:key/music", patchMusicRoute],

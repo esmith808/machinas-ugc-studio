@@ -17,6 +17,8 @@ import type {
   LibrarySort,
   ModelKind,
   MontageState,
+  NamedExport,
+  ProjectExports,
   MusicPatch,
   Platform,
   ProjectDetail,
@@ -132,6 +134,8 @@ export const api = {
   costs: (project: string | null, balance = false) => request<Costs>(`/api/costs${query({ project, balance: balance ? 1 : null })}`),
   models: (kind: ModelKind) => request<CatalogResponse>(`/api/catalog/models${query({ kind })}`),
   /** The montage build as it stands: stages, the converted voice, the timeline, the log. */
+  projectExports: (key: string) => request<ProjectExports>(`/api/projects/${seg(key)}/exports`),
+  saveCurrentExport: (key: string, id: string, title: string) => send<NamedExport>("POST", `/api/projects/${seg(key)}/exports`, { id, title }),
   montage: (key: string) => request<MontageState>(`/api/projects/${seg(key)}/montage`),
   patchVoice: (key: string, body: VoicePatch) => send<ProjectDetail>("PATCH", `/api/projects/${seg(key)}/voice`, body),
   patchMusic: (key: string, body: MusicPatch) => send<ProjectDetail>("PATCH", `/api/projects/${seg(key)}/music`, body),

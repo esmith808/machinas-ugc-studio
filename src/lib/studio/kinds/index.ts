@@ -19,6 +19,7 @@ import { createImageGenerateKind } from "./image-generate.ts";
 import { createLibraryDownloadKind } from "./library-download.ts";
 import { createLibraryTranscribeKind } from "./library-transcribe.ts";
 import { createMontageBuildKind } from "./montage-build.ts";
+import { createMontageExportKind } from "./montage-export.ts";
 import { createMusicGenerateKind } from "./music-generate.ts";
 import { createScrapeKind } from "./scrape.ts";
 import type { ResearchServices } from "./services.ts";
@@ -43,5 +44,5 @@ export function generateJobKinds(services: GenerateServices): AnyJobKind[] {
 }
 
 export function finishJobKinds(services: FinishServices): AnyJobKind[] {
-  return [createVoiceConvertKind(services), createMusicGenerateKind(services), createMontageBuildKind(services)];
+  return [createVoiceConvertKind(services), createMusicGenerateKind(services), createMontageBuildKind(services), createMontageExportKind(services)];
 }

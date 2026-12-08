@@ -49,6 +49,10 @@ Open [UGC Studio](http://127.0.0.1:7777), click **New project** and open **Resea
 
 For a native run, install Bun, FFmpeg/ffprobe and Python, then run `bun run setup` and `bun run start`. Using npm, the equivalents are `npx --yes --package=bun -- bun run setup` and `npx --yes --package=bun -- bun run start`. Full captioned montage also uses local Whisper, Node, Chrome/Chromium and Playwright. Use one Studio instance per data directory.
 
+### Make several ads in one project
+
+Keep the campaign brief and research in one project. In **Script**, name a clip for each ad or add several clips for a multi-shot ad. Pick a take for each in **Clips**. In **Montage → Selected clips**, enter the video title, check the clips in that cut, and click **Build named video**. The clips play in script order. Each cut appears under **Finished videos** with its own preview and download. Choosing an existing destination updates that cut. Local exports reuse generated footage and cost no provider credits. Use original audio for partial cuts. **All clips** renders the full project as one master.
+
 ### Kie and GetHookd in Codex
 
 The [Studio skill](skills/ugc-studio/SKILL.md) covers GetHookd imports and the choice between a Studio generation job and a standalone Kie MCP job. The browser dashboard calls provider HTTPS APIs directly. Both routes use the same accounts.

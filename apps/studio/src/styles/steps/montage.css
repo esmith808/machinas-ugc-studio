@@ -144,3 +144,17 @@
   .stage-pill.is-running .stage-dot { animation: none; }
   .tl-beats button { transition: none; }
 }
+
+.named-exports { padding: 16px; margin-bottom: 18px; }
+.named-exports h2 { font-size: 18px; margin: 0 0 6px; }
+.export-list { list-style: none; margin: 0; padding: 0; }
+.export-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 9px 0; border-top: 1px solid var(--aiops-border); }
+.export-list li > div { flex: 1 1 220px; }
+.export-list small { display: block; color: var(--aiops-text-muted); overflow-wrap: anywhere; }
+.export-player { display: block; width: 100%; max-height: 75vh; }
+.named-export-form { display: grid; gap: 8px; }
+.named-export-form > label { display: grid; gap: 3px; }
+.named-export-form :is(input:not([type=checkbox]), select) { width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--aiops-border-strong); color: inherit; background: var(--aiops-surface); font: inherit; }
+.named-export-form fieldset { display: grid; gap: 4px; border: 1px solid var(--aiops-border); border-radius: 6px; }
+.named-export-form fieldset label { display: flex; align-items: center; gap: 6px; }
+.named-export-form > button { justify-self: start; }

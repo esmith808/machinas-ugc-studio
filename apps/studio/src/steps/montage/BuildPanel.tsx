@@ -3,20 +3,23 @@
  * button brings the stale ones up to date. Export is the finished master: what was measured,
  * where it is, and Reveal in Finder.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useStudio } from "../../app/studio.tsx";
-import { Command, CopyButton, Fold } from "../../components/bits.tsx";
+import { Command, CopyButton, Fold, Segmented } from "../../components/bits.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { PriceButton } from "../../components/PriceButton.tsx";
-import type { MontageState, ProjectDetail } from "../../lib/contract.ts";
+import type { MontageState, PlayableExport, ProjectDetail } from "../../lib/contract.ts";
 import { bytes, secs, stamp } from "../../lib/format.ts";
 import { levelVerdict, masterLine, STAGE_HINTS, STAGE_NAMES, stagePills, type PillState } from "../../lib/montage.ts";
 import { hrefFor, linkClick } from "../../lib/router.ts";
 import { jobsStore, useStore } from "../../lib/store.ts";
 
+import { SaveMaster, SelectedClipsBuild } from "./NamedExports.tsx";
+
 const PILL_TEXT: Record<PillState, string> = { cached: "Cached", stale: "Stale", running: "Running", failed: "Failed" };
 
-export function BuildPanel({ d, montage }: { d: ProjectDetail; montage: MontageState | null }) {
+export function BuildPanel({ d, montage, entries, onSaved }: { d: ProjectDetail; montage: MontageState | null; entries: PlayableExport[]; onSaved: () => void }) {
+  const [scope, setScope] = useState<"all" | "selection">("all");
   const { project, summary } = d;
   const jobs = useStore(jobsStore);
   // The newest build of this project, running or finished: it says which stage is live or failed.
@@ -30,6 +33,8 @@ export function BuildPanel({ d, montage }: { d: ProjectDetail; montage: MontageS
 
   return (
     <section className="build" aria-label="Build">
+      <Segmented label="Build scope" value={scope} options={[{ value: "all", label: "All clips" }, { value: "selection", label: "Selected clips" }]} onChange={setScope} />
+      {scope === "selection" ? <SelectedClipsBuild d={d} entries={entries} onSaved={onSaved} /> : <>
       <ol className="stages">
         {pills.map((pill) => (
           <li key={pill.id} className={`stage-pill is-${pill.state}`} title={`${STAGE_HINTS[pill.id]}${pill.seconds !== null ? ` · took ${secs(pill.seconds)} last time` : ""}`}>
@@ -73,11 +78,12 @@ export function BuildPanel({ d, montage }: { d: ProjectDetail; montage: MontageS
           <pre className="build-log">{montage.log}</pre>
         </Fold>
       ) : null}
+      </>}
     </section>
   );
 }
 
-export function ExportPanel({ d, montage }: { d: ProjectDetail; montage: MontageState | null }) {
+export function ExportPanel({ d, montage, onSaved }: { d: ProjectDetail; montage: MontageState | null; onSaved: () => void }) {
   const { file, reveal } = useStudio();
   const { project, summary } = d;
   const fin = project.final;
@@ -154,6 +160,8 @@ export function ExportPanel({ d, montage }: { d: ProjectDetail; montage: Montage
           </a>
         ) : null}
       </div>
+
+      {master?.url && <SaveMaster projectKey={summary.key} onSaved={onSaved} />}
 
       {!fin.approved ? (
         <div className="final-approve">

@@ -242,12 +242,15 @@ def read_json(path: Path, default=None):
 class Build:
     """One project's edit, read from project.json, and where its files live."""
 
-    def __init__(self, project_dir: Path) -> None:
+    def __init__(self, project_dir: Path, export_dir: Path | None = None) -> None:
         self.dir = project_dir
-        self.edit_dir = project_dir / "edit"
-        self.work = self.edit_dir / "work"
-        self.final = project_dir / "final"
-        path = project_dir / "project.json"
+        if export_dir is not None:
+            export_dir = export_dir.resolve(strict=True)
+            if export_dir.parent != (project_dir / "edit").resolve() or project_dir.resolve() not in export_dir.parents:
+                raise Fail("The export workspace must be inside the project's edit directory")
+        self.work = (export_dir or project_dir / "edit") / "work"
+        self.final = (export_dir or project_dir) / "final"
+        path = (export_dir or project_dir) / "project.json"
         if not path.exists():
             raise Fail(f"No project.json in {project_dir}")
         p = json.loads(path.read_text(encoding="utf-8"))
@@ -1029,16 +1032,19 @@ def main(argv: list[str]) -> int:
     flags = {a for a in argv if a.startswith("--")}
     args = list(argv)
     project_dir = Path.cwd()
+    export_dir = None
     positional: list[str] = []
     i = 0
     while i < len(args):
         a = args[i]
-        if a in ("--project", "--engine"):
+        if a in ("--project", "--engine", "--export-dir"):
             if i + 1 >= len(args):
                 print(f"{a} needs a value", file=sys.stderr)
                 return 2
             if a == "--project":
                 project_dir = Path(args[i + 1])
+            elif a == "--export-dir":
+                export_dir = Path(args[i + 1])
             elif args[i + 1] != ENGINE:
                 print(f"This is montage engine {ENGINE}; the project pins engine {args[i + 1]}", file=sys.stderr)
                 return 2
@@ -1047,7 +1053,7 @@ def main(argv: list[str]) -> int:
         if not a.startswith("--"):
             positional.append(a)
         i += 1
-    known = {"--project", "--engine", "--events", "--plan", "--fresh", "--offline", "--voice-only", "--adopt", "--help"}
+    known = {"--export-dir", "--project", "--engine", "--events", "--plan", "--fresh", "--offline", "--voice-only", "--adopt", "--help"}
     if "--help" in flags or flags - known or [s for s in positional if s not in STAGES]:
         print(__doc__.strip(), file=sys.stderr if "--help" not in flags else sys.stdout)
         return 0 if "--help" in flags else 2
@@ -1055,7 +1061,7 @@ def main(argv: list[str]) -> int:
     wanted = positional or STAGES
     events = "--events" in flags
     try:
-        b = Build(project_dir.resolve() if not project_dir.is_symlink() else project_dir.absolute())
+        b = Build(project_dir.resolve() if not project_dir.is_symlink() else project_dir.absolute(), export_dir)
         if "--plan" in flags:
             print(json.dumps(plan(b, wanted), ensure_ascii=False))
             b.save_hashes()

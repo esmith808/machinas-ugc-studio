@@ -21,6 +21,7 @@ import { HandleError } from "../handles.ts";
 import { type JobContext, JobError, JobFailure, type JobQuoteParts, type JobRunner } from "../jobs.ts";
 import type { MediaTools } from "../media-tools.ts";
 import type { AssistClient } from "../providers/assist.ts";
+import { MODEL_ID_RE } from "../../../../apps/studio/src/lib/contract.ts";
 import { type Generation, InputError, type VidlabClient, VidlabError } from "../providers/vidlab.ts";
 import type { Transcriber } from "../research/transcribe.ts";
 import { readProject, type StudioProject } from "../../studio-project.ts";
@@ -97,7 +98,7 @@ export function requireId(input: Record<string, unknown>, key: string): string {
 export function optModel(input: Record<string, unknown>, key = "model"): string | null {
   const value = input[key];
   if (value === undefined || value === null) return null;
-  if (typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(value)) throw new Error(`${key} must be a model id`);
+  if (typeof value !== "string" || !MODEL_ID_RE.test(value)) throw new Error(`${key} must be a model id`);
   return value;
 }
 
@@ -127,15 +128,14 @@ export interface SlotResult {
 /** The price of a batch: the sum of each slot's own quote. */
 export async function quoteSlots(vidlab: VidlabClient, slots: readonly Slot[], label: (slot: Slot) => string): Promise<JobQuoteParts> {
   const quotes = await Promise.all(slots.map((slot) => vidlab.quote({ model: slot.model, input: slot.input })));
-  const short = quotes.find((q) => !q.enough_credit);
+  const sum = quotes.reduce((n, q) => n + q.quoted_usd, 0);
+  const short = quotes.find((q) => !q.enough_credit || (q.available_usd !== null && q.available_usd + 1e-8 < sum));
   if (short) {
-    const total = quotes.reduce((n, q) => n + q.quoted_usd, 0);
-    throw new JobError("invalid_input", `VidLab balance is too low: this needs $${total.toFixed(2)}${short.available_usd === null ? "" : ` and $${short.available_usd.toFixed(2)} is available`}`);
+    throw new JobError("invalid_input", `Provider balance is too low: this needs $${sum.toFixed(2)}${short.available_usd === null ? "" : ` and $${short.available_usd.toFixed(2)} is available`}`);
   }
   return {
-    estimate_usd: roundUsd(quotes.reduce((n, q) => n + q.quoted_usd, 0)),
-    // Each generation is capped at its listed price, so the batch can never pass the sum.
-    up_to_usd: roundUsd(quotes.reduce((n, q) => n + q.quoted_usd, 0)),
+    estimate_usd: roundUsd(sum),
+    up_to_usd: roundUsd(sum),
     breakdown: slots.map((slot, i) => ({ label: label(slot), usd: roundUsd(quotes[i]!.quoted_usd) })),
   };
 }
@@ -194,6 +194,15 @@ export async function runSlots(ctx: JobContext<unknown>, services: Pick<Generate
       const done: Generation = await vidlab.wait(id, { signal: ctx.signal });
       if (done.status !== "succeeded") {
         return { slot, generation_id: id, file: null, mime: null, price_usd: 0, error: done.error?.message ?? "The generation failed" };
+      }
+      // The provider already finished billable work, even if the local download fails.
+      if (vidlab.provider === "kie" && done.price_usd !== null) {
+        const receiptKey = "kie:usage:" + ctx.job.id;
+        const price = done.price_usd;
+        db.transaction(() => {
+          const amounts = kvGet<Record<string, number>>(db, receiptKey) ?? {};
+          kvSet(db, receiptKey, { ...amounts, [done.id]: price });
+        })();
       }
       const mime = done.outputs[0]?.mime ?? null;
       const file = options.dest(slot, mime);

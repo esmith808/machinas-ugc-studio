@@ -13,7 +13,7 @@
  */
 import { join } from "node:path";
 import type { CatalogModel } from "../../../../apps/studio/src/lib/contract.ts";
-import { DEFAULT_MODELS } from "../../../../apps/studio/src/lib/contract.ts";
+import { DEFAULT_MODELS, MODEL_ID_RE } from "../../../../apps/studio/src/lib/contract.ts";
 import { buildClipPrompt, clipWiring, MAX_BAKEOFF_MODELS, pickResolution } from "../../../../apps/studio/src/lib/wiring.ts";
 import { mutateProject, type StudioSequence, type StudioTake } from "../../studio-project.ts";
 import { linksOf, peekHandles, type ResolvedHandle, resolveHandles, type Wire } from "../handles.ts";
@@ -51,7 +51,7 @@ export function clipInput(model: CatalogModel, clip: { prompt: string; duration_
     // With one image a model would read it as the first frame; these are references.
     image_mode: links.images.length ? "reference" : undefined,
     // A reference sound is only sent with an image beside it.
-    audios: links.images.length ? links.audios : [],
+    audios: links.images.length || model.id === "happywan/video" ? links.audios : [],
     duration: clip.duration_s,
     aspect_ratio: clip.aspect_ratio,
     resolution: pickResolution(model),
@@ -76,10 +76,12 @@ export function createClipGenerateKind(services: GenerateServices): JobKind<Clip
     if (!seq.line.trim() && !seq.visual.trim()) throw new Error(`Write ${seq.id}'s line or visual first`);
 
     const catalogue = await vidlab.models("video");
-    const ids = input.models ?? (seq.models?.length ? seq.models : [DEFAULT_MODELS.video]);
+    const preferred = catalogue.find((m) => m.id === DEFAULT_MODELS.video) ?? catalogue.find((m) => m.featured) ?? catalogue[0];
+    if (!preferred) throw new JobError("invalid_input", "No video models are available");
+    const ids = input.models ?? (seq.models?.length ? seq.models : [preferred.id]);
     const models = ids.map((id) => {
       const model = catalogue.find((m) => m.id === id);
-      if (!model) throw new JobError("invalid_input", `VidLab does not list the video model ${id} any more. Pick another one.`);
+      if (!model) throw new JobError("invalid_input", `The selected provider does not list the video model ${id} any more. Pick another one.`);
       return model;
     });
 
@@ -160,7 +162,7 @@ export function createClipGenerateKind(services: GenerateServices): JobKind<Clip
               out_s: null,
               note: null,
               created_at: new Date().toISOString(),
-              provider: "vidlab",
+              provider: vidlab.provider ?? "vidlab",
               price_usd: null,
             };
             s.takes.push(take);
@@ -237,13 +239,13 @@ export function createClipGenerateKind(services: GenerateServices): JobKind<Clip
   return {
     kind: "clip.generate",
     step: "clips",
-    lane: "vidlab",
+    lane: vidlab.provider ?? "vidlab",
 
     parse(input) {
       onlyFields(input, ["seq_id", "models"]);
       let models: string[] | null = null;
       if (input.models !== undefined && input.models !== null) {
-        if (!Array.isArray(input.models) || !input.models.length || input.models.some((m) => typeof m !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(m))) {
+        if (!Array.isArray(input.models) || !input.models.length || input.models.some((m) => typeof m !== "string" || !MODEL_ID_RE.test(m))) {
           throw new Error("models must be a list of model ids");
         }
         models = [...new Set(input.models as string[])];

@@ -1224,3 +1224,17 @@
 @media (prefers-reduced-motion: reduce) {
   .reel-scroll { scroll-behavior: auto; }
 }
+
+.gh-form { display: grid; gap: .75rem; }
+.gh-form label { display: grid; gap: .3rem; }
+.gh-form :is(input, select, textarea) { padding: .45rem .65rem; border: 1px solid var(--aiops-border); border-radius: .35rem; background: var(--aiops-surface); color: inherit; font: inherit; min-width: 0; }
+.gh-fields, .gh-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.gh-form > button { justify-self: start; }
+.gh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr)); align-items: start; gap: 1rem; }
+.gh-card { border: 1px solid var(--aiops-border); border-radius: .75rem; overflow: hidden; }
+.gh-card :is(img, video) { width: 100%; max-height: 19rem; display: block; object-fit: contain; background: #151515; }
+.gh-body, .gh-details { display: grid; gap: .55rem; overflow-wrap: anywhere; }
+.gh-body { padding: .9rem; }
+.gh-body small { text-transform: capitalize; }
+.gh-body > button { justify-self: start; }
+.gh-details p { margin: 0; white-space: pre-line; }

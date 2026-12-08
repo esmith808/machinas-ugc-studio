@@ -68,7 +68,7 @@ function TranscriptBlock({ transcript, time, onSeek }: { transcript: Transcript;
   );
 }
 
-function AnalysisBlock({ analysis, time, onSeek }: { analysis: ItemAnalysis; time: number; onSeek: (t: number) => void }) {
+export function AnalysisBlock({ analysis, time, onSeek }: { analysis: ItemAnalysis; time: number; onSeek: (t: number) => void }) {
   const at = activeAt(
     analysis.beats.map((b) => ({ start: b.start_s, end: b.end_s })),
     time,

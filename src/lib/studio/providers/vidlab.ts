@@ -93,6 +93,7 @@ export class VidlabError extends Error {
 }
 
 export interface VidlabClient {
+  readonly provider?: "vidlab" | "kie";
   /** The models of one kind VidLab offers now. Cached for an hour. */
   models(kind: ModelKind): Promise<CatalogModel[]>;
   /** One model by id, from the catalogue. Null when VidLab no longer lists it. */

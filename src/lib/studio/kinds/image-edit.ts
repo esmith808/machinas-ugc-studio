@@ -65,7 +65,7 @@ export function createImageEditKind(services: GenerateServices): JobKind<ImageEd
   return {
     kind: "image.edit",
     step: "images",
-    lane: "vidlab",
+    lane: vidlab.provider ?? "vidlab",
 
     parse(input) {
       onlyFields(input, ["asset_id", "version", "instruction", "model"]);

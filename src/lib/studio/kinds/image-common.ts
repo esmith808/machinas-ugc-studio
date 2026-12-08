@@ -16,9 +16,9 @@ export async function pickImageModel(services: Pick<GenerateServices, "vidlab">,
   const list = await services.vidlab.models("image");
   const wanted = [asked, asset.model, DEFAULT_MODELS.image].filter((id): id is string => Boolean(id));
   // An explicit ask must exist; the asset's remembered model and the default fall through.
-  if (asked && !list.some((m) => m.id === asked)) throw new JobError("invalid_input", `VidLab does not list the image model ${asked} any more. Pick another one.`);
+  if (asked && !list.some((m) => m.id === asked)) throw new JobError("invalid_input", `The selected provider does not list the image model ${asked} any more. Pick another one.`);
   const model = wanted.map((id) => list.find((m) => m.id === id)).find(Boolean) ?? list.find((m) => m.featured) ?? list[0];
-  if (!model) throw new JobError("invalid_input", "VidLab lists no image models right now");
+  if (!model) throw new JobError("invalid_input", "The selected provider lists no image models right now");
   return model;
 }
 

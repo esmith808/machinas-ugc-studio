@@ -33,6 +33,7 @@ import {
   quoteJobRoute,
   retryJobRoute,
 } from "./ui/routes/jobs.ts";
+import { importGetHookdRoute, searchGetHookdRoute } from "./ui/routes/gethookd.ts";
 import { getLibraryItemRoute, listLibraryItemsRoute, listLibraryScrapesRoute, serveLibraryMedia } from "./ui/routes/library.ts";
 import { getMontageRoute, patchEditRoute, patchMusicRoute, patchVoiceRoute, revealInFinder, revealRoute, serveOverlayRoute } from "./ui/routes/montage.ts";
 import {
@@ -90,6 +91,8 @@ export const ROUTES: readonly Route[] = [
   ["POST", "/api/projects/:key/reveal", revealRoute],
 
   // Research library
+  ["POST", "/api/library/gethookd/import", importGetHookdRoute],
+  ["POST", "/api/library/gethookd/search", searchGetHookdRoute],
   ["GET", "/api/library/items", listLibraryItemsRoute],
   ["GET", "/api/library/items/:id", getLibraryItemRoute],
   ["GET", "/api/library/scrapes", listLibraryScrapesRoute],
@@ -181,7 +184,7 @@ export function createStudioServer(options: StudioServerOptions = {}): StudioSer
   let server: ReturnType<typeof Bun.serve>;
   try {
     server = Bun.serve({
-      hostname: STUDIO_HOSTNAME,
+      hostname: process.env.STUDIO_BIND_HOSTNAME?.trim() || STUDIO_HOSTNAME,
       port: options.port ?? DEFAULT_STUDIO_PORT,
       development: false,
       ...(options.idleTimeout === undefined ? {} : { idleTimeout: options.idleTimeout }),

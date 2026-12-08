@@ -20,13 +20,15 @@ import { randomUUID } from "node:crypto";
 import type { Job, JobKindInfo, JobState, Quote, StepId } from "../../../apps/studio/src/lib/contract.ts";
 import type { StudioEventBus } from "./events.ts";
 import type { Ledger } from "./ledger.ts";
+import { kvGet } from "./db.ts";
 
-export type JobLane = "apify" | "vidlab" | "elevenlabs" | "local-media" | "montage";
+export type JobLane = "apify" | "vidlab" | "kie" | "elevenlabs" | "local-media" | "montage";
 
 /** How many jobs of one lane run at once. One ffmpeg master at a time; takes in parallel. */
 export const DEFAULT_LANE_LIMITS: Readonly<Record<JobLane, number>> = {
   apify: 3,
   vidlab: 6,
+  kie: 3,
   elevenlabs: 2,
   "local-media": 2,
   montage: 1,
@@ -286,7 +288,11 @@ export function createJobRunner(options: JobRunnerOptions): JobRunner {
     state: "succeeded" | "failed" | "canceled",
     fields: { result?: unknown; error?: string | null; retryable?: boolean; cost_usd?: number; outcome?: JobOutcome },
   ): Job => {
-    const cost = roundUsd(fields.cost_usd ?? 0);
+    const amounts = row.provider === "kie" ? kvGet<Record<string, number>>(db, "kie:usage:" + row.id) : null;
+    const cost = roundUsd(amounts ? Object.values(amounts).reduce((sum, usd) => sum + usd, 0) : fields.cost_usd ?? 0);
+    // A retry can download a previously billed task or collect the rest of a batch.
+    // Keep the job's cumulative spend, and put only new spend into the ledger.
+    const booked = amounts ? db.query("SELECT COALESCE(SUM(usd), 0) AS usd FROM ledger WHERE job_id = ? AND kind = 'actual'").get(row.id) as { usd: number } : null;
     db.query(
       `UPDATE jobs SET state = ?, result_json = ?, error = ?, retryable = ?, cost_usd = ?, finished_at = ?,
               progress = CASE WHEN ? = 'succeeded' THEN 1 ELSE progress END
@@ -301,7 +307,7 @@ export function createJobRunner(options: JobRunnerOptions): JobRunner {
       state,
       row.id,
     );
-    settleLedger(row, cost, fields.outcome);
+    settleLedger(row, Math.max(0, roundUsd(cost - (booked?.usd ?? 0))), fields.outcome);
     return announce(row.id);
   };
 
@@ -312,6 +318,10 @@ export function createJobRunner(options: JobRunnerOptions): JobRunner {
   };
 
   const start = (row: JobRow, kind: AnyJobKind, mode: "run" | "attach") => {
+    if ((row.provider === "kie" || row.provider === "vidlab") && row.provider !== kind.lane) {
+      end(row, "failed", { error: "Select the original provider (" + row.provider + ") and retry to resume this job.", retryable: true });
+      return;
+    }
     const controller = new AbortController();
     active.set(row.id, { lane: row.provider, controller });
     if (mode === "run") {
@@ -413,6 +423,7 @@ export function createJobRunner(options: JobRunnerOptions): JobRunner {
       kind: kind.kind,
       estimate_usd: estimate,
       up_to_usd: roundUsd(Math.max(estimate, parts.up_to_usd ?? estimate)),
+      ...(kind.lane === "kie" ? { estimate_only: true } : {}),
       breakdown: parts.breakdown ?? [],
       budget: check.budget,
       budget_reason: check.reason,
@@ -489,7 +500,7 @@ export function createJobRunner(options: JobRunnerOptions): JobRunner {
       }
       // No remote id: the provider may or may not have seen the request, so the same key keeps a
       // repeat from being charged twice. With a remote id that work is over; a fresh key starts new work.
-      const idemKey = row.remote_id === null ? row.idem_key : randomUUID();
+      const idemKey = row.provider === "kie" || row.remote_id === null ? row.idem_key : randomUUID();
       db.query(
         `UPDATE jobs SET state = 'queued', idem_key = ?, remote_id = NULL, error = NULL, retryable = 0, result_json = NULL,
                 cost_usd = NULL, progress = 0, progress_label = NULL, started_at = NULL, finished_at = NULL

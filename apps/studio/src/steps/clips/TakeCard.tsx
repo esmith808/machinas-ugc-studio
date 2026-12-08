@@ -16,7 +16,7 @@ import { TrimControls } from "./TrimControls.tsx";
 
 export type VideoMap = Map<string, HTMLVideoElement>;
 
-const PROVIDER_LABEL: Record<Provider, string> = { vidlab: "VidLab", higgsfield: "Higgsfield" };
+const PROVIDER_LABEL: Record<Provider, string> = { vidlab: "VidLab", kie: "Kie.ai", higgsfield: "Higgsfield" };
 
 export function QaPill({ score }: { score: number | null }) {
   return (
@@ -45,8 +45,8 @@ export function StatusOverlay({ take }: { take: Take }) {
 }
 
 /** What a take cost: VidLab's exact price, else the credits a v1 take recorded. */
-export function takePrice(take: Pick<Take, "price_usd" | "credits">): string | null {
-  return take.price_usd !== null ? usd(take.price_usd) : take.credits ? `${take.credits} cr` : null;
+export function takePrice(take: Pick<Take, "price_usd" | "credits"> & Partial<Pick<Take, "provider">>): string | null {
+  return take.price_usd !== null ? (take.provider === "kie" ? "≈" : "") + usd(take.price_usd) : take.credits ? `${take.credits} cr` : null;
 }
 
 function takeStats(take: Take): string {

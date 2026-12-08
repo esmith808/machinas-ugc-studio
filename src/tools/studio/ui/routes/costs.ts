@@ -18,7 +18,7 @@ export async function getCostsRoute({ url, app }: RouteContext): Promise<Respons
   if (fresh !== null && fresh !== "1" && fresh !== "0") throw new HttpError(400, "balance must be 1 or 0");
   const costs: Costs = {
     ...app.ledger.summary({ project, since: since === null ? null : new Date(since).toISOString() }),
-    balances: { vidlab: fresh === "1" ? await app.vidlab.balance() : app.vidlab.cachedBalance() },
+    balances: { [app.vidlab.provider ?? "vidlab"]: fresh === "1" ? await app.vidlab.balance() : app.vidlab.cachedBalance() },
   };
   return json(costs);
 }

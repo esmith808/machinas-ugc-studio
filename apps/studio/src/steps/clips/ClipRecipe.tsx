@@ -22,7 +22,8 @@ const SHORT_LIST = 5;
 
 /** The ticked models of a clip: its own choice, else the catalogue's default. */
 export function tickedModels(seq: Pick<Sequence, "models">, catalog: Pick<CatalogState, "models" | "default_model">): string[] {
-  if (seq.models?.length) return seq.models;
+  const available = seq.models?.filter((id) => catalog.models.some((m) => m.id === id));
+  if (available?.length) return available;
   const fallback = chosenModel(catalog, null);
   return fallback ? [fallback.id] : [];
 }

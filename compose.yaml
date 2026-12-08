@@ -1,0 +1,30 @@
+services:
+  studio:
+    build: .
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:${STUDIO_PORT:-7777}:${STUDIO_PORT:-7777}"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      STUDIO_BIND_HOSTNAME: 0.0.0.0
+      STUDIO_PORT: ${STUDIO_PORT:-7777}
+      STUDIO_DB: /app/data/studio.db
+      STUDIO_LIBRARY_DIR: /app/library
+      AI_VIDEOS_PROJECTS_DIR: /app/projects
+    volumes:
+      - ./data:/app/data
+      - ./projects:/app/projects
+      - ./library:/app/library
+      - whisper-models:/root/.cache/whisper
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:$${STUDIO_PORT}/api/projects >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 10s
+
+volumes:
+  whisper-models:

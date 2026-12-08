@@ -99,7 +99,7 @@ export function createImageGenerateKind(services: GenerateServices): JobKind<Ima
   return {
     kind: "image.generate",
     step: "images",
-    lane: "vidlab",
+    lane: vidlab.provider ?? "vidlab",
 
     parse(input) {
       onlyFields(input, ["asset_id", "count", "model", "image_refs"]);

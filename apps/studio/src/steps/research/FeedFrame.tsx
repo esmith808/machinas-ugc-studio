@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon, type IconName } from "../../components/Icon.tsx";
 import type { FeedQuery } from "../../lib/api.ts";
-import type { LibrarySort, Platform, ProjectDetail, Reference } from "../../lib/contract.ts";
+import type { LibrarySort, OrganicPlatform, ProjectDetail, Reference } from "../../lib/contract.ts";
 import { PLATFORM_LABEL } from "../../lib/format.ts";
 import { MoodboardDock } from "./MoodboardDock.tsx";
 import { PinterestFeed } from "./pinterest/PinterestFeed.tsx";
@@ -68,7 +68,7 @@ export function savedByItem(refs: readonly Reference[]): Map<string, Reference> 
   return map;
 }
 
-export function FeedFrame({ detail, platform }: { detail: ProjectDetail; platform: Platform }) {
+export function FeedFrame({ detail, platform }: { detail: ProjectDetail; platform: OrganicPlatform }) {
   const project = detail.summary.key;
   const video = platform !== "pinterest";
   const [scrape, setScrape] = useState<string | null>(null);

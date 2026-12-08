@@ -21,6 +21,7 @@ export const HOLD_MS = 800;
 const WORST: Record<BudgetVerdict, number> = { ok: 0, warn: 1, confirm: 2 };
 
 export interface Total {
+  estimate_only?: boolean;
   estimate_usd: number;
   up_to_usd: number;
   budget: BudgetVerdict;
@@ -31,6 +32,7 @@ export interface Total {
 export function totalQuote(quotes: readonly Quote[]): Total {
   const total: Total = { estimate_usd: 0, up_to_usd: 0, budget: "ok", reason: null };
   for (const q of quotes) {
+    if (q.estimate_only) total.estimate_only = true;
     total.estimate_usd += q.estimate_usd;
     total.up_to_usd += q.up_to_usd;
     if (WORST[q.budget] > WORST[total.budget]) {
@@ -176,12 +178,12 @@ export function PriceButton({
   };
 
   const progress = batchProgress(jobs);
-  const price = !total ? "…" : total.estimate_usd > 0 ? usd(total.estimate_usd) : "Free";
+  const price = !total ? "…" : total.estimate_usd > 0 ? (total.estimate_only ? "≈" : "") + usd(total.estimate_usd) : "Free";
   const hint =
     quoteError ??
     title ??
     (total
-      ? `${total.estimate_usd > 0 ? `About ${usd(total.estimate_usd)}, never more than ${usd(total.up_to_usd)}` : "Runs on this machine. Free."}${total.reason ? ` · ${total.reason}` : ""}${mustHold ? " · press and hold to confirm" : ""}`
+      ? `${total.estimate_usd > 0 ? (total.estimate_only ? `Estimated from listed rates: ${usd(total.estimate_usd)}` : `About ${usd(total.estimate_usd)}, never more than ${usd(total.up_to_usd)}`) : "Runs on this machine. Free."}${total.reason ? ` · ${total.reason}` : ""}${mustHold ? " · press and hold to confirm" : ""}`
       : undefined);
 
   return (
@@ -235,7 +237,7 @@ export function PriceButton({
           {failed.map((job) => (
             <span key={job.id} className="price-row">
               <span className="price-why">{job.error ?? "Failed"}</span>
-              <span className="price-charged num">{job.cost_usd ? `Charged ${usd(job.cost_usd)}` : "Not charged"}</span>
+              <span className="price-charged num">{job.provider === "kie" ? "See Kie.ai usage" : job.cost_usd ? `Charged ${usd(job.cost_usd)}` : "Not charged"}</span>
               {job.retryable ? (
                 <button type="button" className="btn-ghost" onClick={() => void retry(job)}>
                   <Icon name="restart" />

@@ -52,6 +52,7 @@ export const PLATFORM_LABEL: Record<Platform, string> = {
   pinterest: "Pinterest",
   tiktok: "TikTok",
   ig: "Instagram",
+  gethookd: "GetHookd",
 };
 
 export const BOARD_HINT: Record<Board, string> = {

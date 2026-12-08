@@ -12,11 +12,11 @@ import type { Board, ItemAnalysis, ReferencePatch, SavedIn, Transcript } from ".
 import { assertInsideDir, probeMedia } from "../../studio-media.ts";
 import { listProjects, mutateProject, readProject, type StudioProject, type StudioReference } from "../../studio-project.ts";
 import { scaleImage } from "./download.ts";
-import type { ItemRow, Library } from "./library.ts";
+import { toWireItem, type ItemRow, type Library } from "./library.ts";
 import { type NormalizedItem, type Platform, splitItemId } from "./types.ts";
 
 const BOARD_DIRS: readonly Board[] = ["character", "aesthetic", "structure"];
-const REF_PREFIX: Record<Platform, string> = { pinterest: "pin", tiktok: "tt", ig: "ig" };
+const REF_PREFIX: Record<Platform, string> = { pinterest: "pin", tiktok: "tt", ig: "ig", gethookd: "ad" };
 
 /** A request the references module refuses. `status` is the HTTP status a route answers with. */
 export class ReferenceFailure extends Error {
@@ -225,11 +225,12 @@ const clockOf = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60
 
 /** The teardown as the markdown a project keeps beside its reference. */
 export function renderTeardownMarkdown(item: ItemRow, transcript: Transcript | null, analysis: ItemAnalysis): string {
+  const ad = item.platform === "gethookd" ? toWireItem(item).ad : null;
   const lines: string[] = [
     `# Teardown — ${item.author ?? item.id}`,
     "",
     `- **Source:** ${item.canonical_url}`,
-    `- **Views:** ${item.views?.toLocaleString("en-US") ?? "–"} · **Lift:** ${item.creator_lift ?? "–"}×${item.lift_estimated ? " (estimated)" : ""} · **Outlier score:** ${item.outlier_score ?? "–"}`,
+    ad ? `- **Days active:** ${ad.days_active ?? "–"} · **Uses:** ${ad.used_count ?? "–"} · **GetHookd tier:** ${ad.performance_tier ?? "–"}` : `- **Views:** ${item.views?.toLocaleString("en-US") ?? "–"} · **Lift:** ${item.creator_lift ?? "–"}×${item.lift_estimated ? " (estimated)" : ""} · **Outlier score:** ${item.outlier_score ?? "–"}`,
     `- **Analysed by:** ${analysis.model} on ${analysis.created_at.slice(0, 10)}`,
     "",
     analysis.summary,

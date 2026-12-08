@@ -20,6 +20,7 @@ export const PLATFORM_ICON: Record<Platform, IconName> = {
   pinterest: "pin",
   tiktok: "note",
   ig: "camera",
+  gethookd: "target",
 };
 
 export const BOARD_ICON: Record<Board, IconName> = {

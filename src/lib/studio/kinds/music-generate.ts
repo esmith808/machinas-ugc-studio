@@ -45,9 +45,9 @@ export function createMusicGenerateKind(services: GenerateServices): JobKind<Mus
 
   const plan = async (input: MusicGenerateInput) => {
     const list = await vidlab.models("audio");
-    if (input.model && !list.some((m) => m.id === input.model)) throw new JobError("invalid_input", `VidLab does not list the music model ${input.model} any more. Pick another one.`);
+    if (input.model && !list.some((m) => m.id === input.model)) throw new JobError("invalid_input", `The selected provider does not list the music model ${input.model} any more. Pick another one.`);
     const model = list.find((m) => m.id === (input.model ?? DEFAULT_MODELS.audio)) ?? list.find((m) => m.featured) ?? list[0];
-    if (!model) throw new JobError("invalid_input", "VidLab lists no music models right now");
+    if (!model) throw new JobError("invalid_input", "The selected provider lists no music models right now");
     const body = fitInput(model, { prompt: instrumentalPrompt(input.prompt, model), instrumental: true });
     const slots: Slot[] = [{ name: "1", model: model.id, input: body }];
     return { model, slots };
@@ -110,7 +110,7 @@ export function createMusicGenerateKind(services: GenerateServices): JobKind<Mus
   return {
     kind: "music.generate",
     step: "audio",
-    lane: "vidlab",
+    lane: vidlab.provider ?? "vidlab",
 
     parse(input) {
       onlyFields(input, ["prompt", "model"]);

@@ -21,8 +21,11 @@ export type AssetKind = "character" | "product" | "environment" | "prop" | "keyf
 export type TakeStatus = "queued" | "running" | "completed" | "failed" | "nsfw" | "canceled";
 export type Board = "character" | "aesthetic" | "structure";
 export type ReferenceKind = "video" | "image";
-export type Platform = "pinterest" | "tiktok" | "ig";
-export type Provider = "vidlab" | "higgsfield";
+export type OrganicPlatform = "pinterest" | "tiktok" | "ig";
+export type Platform = OrganicPlatform | "gethookd";
+export type Provider = "vidlab" | "kie" | "higgsfield";
+
+export const MODEL_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}(?:\/[A-Za-z0-9][A-Za-z0-9._-]{0,63})?$/;
 export const CAPTION_PRESETS = ["tiktok-native", "tiktok-highlight"] as const;
 export type CaptionPreset = (typeof CAPTION_PRESETS)[number];
 
@@ -601,6 +604,7 @@ export interface Job {
 export type BudgetVerdict = "ok" | "warn" | "confirm";
 
 export interface Quote {
+  estimate_only?: boolean;
   kind: string;
   estimate_usd: number;
   /** The hard ceiling passed to the provider; the job can never cost more. */
@@ -652,7 +656,7 @@ export interface Costs extends CostBucket {
   by_step: Record<string, CostBucket>;
   caps: Caps;
   /** Prepaid balances, as last read from each provider. Added by `GET /api/costs`. */
-  balances?: { vidlab: Balance | null };
+  balances?: Partial<Record<"vidlab" | "kie", Balance | null>>;
 }
 
 /** What is left on a provider's prepaid balance. `usd` is null when it could not be read. */
@@ -731,7 +735,27 @@ export const LIVE_EVENT_TYPES: readonly LiveEventType[] = ["job", "project", "li
 
 export type ItemMedia = "image" | "video";
 
-export const PLATFORMS: readonly Platform[] = ["pinterest", "tiktok", "ig"];
+export const ORGANIC_PLATFORMS: readonly OrganicPlatform[] = ["pinterest", "tiktok", "ig"];
+export const PLATFORMS: readonly Platform[] = ["gethookd", ...ORGANIC_PLATFORMS];
+
+export interface GetHookdAdSignals {
+  platforms: string | null;
+  days_active: number | null;
+  used_count: number | null;
+  performance_tier: string | null;
+  cta: string | null;
+  landing_page: string | null;
+  hook: string | null;
+  transcript: string | null;
+}
+
+export interface GetHookdImportResult {
+  scrape_id: string;
+  ads: number;
+  skipped: number;
+  credits_used: number | null;
+}
+
 
 /** `seen` is scrape order: the order the platform itself returned. */
 export type LibrarySort = "outlier" | "lift" | "views" | "engagement" | "newest" | "seen";
@@ -754,6 +778,7 @@ export interface LibraryItem {
   author_followers: number | null;
   title: string | null;
   caption: string | null;
+  ad?: GetHookdAdSignals;
   /** The site a pin links out to. */
   source_domain: string | null;
   published_at: string | null;
@@ -824,6 +849,7 @@ export type ScrapeState = "running" | "succeeded" | "failed" | "canceled" | "imp
 
 /** One query run on one platform. A re-scrape of the same query reuses the row. */
 export interface LibraryScrape {
+  credits_used?: number | null;
   id: string;
   platform: Platform;
   query: string;

@@ -10,6 +10,7 @@ import { PLATFORMS, type Platform } from "../../lib/contract.ts";
 import { PLATFORM_LABEL } from "../../lib/format.ts";
 import { hrefFor, linkClick } from "../../lib/router.ts";
 import "../../styles/steps/research.css";
+import { GetHookdFeed } from "./GetHookdFeed.tsx";
 import { FeedFrame } from "./FeedFrame.tsx";
 import { MoodboardView } from "./MoodboardView.tsx";
 
@@ -46,7 +47,7 @@ export default function ResearchStep({ detail, sub }: StepProps) {
           })}
         </nav>
       </PageHead>
-      {tab === "moodboard" ? <MoodboardView detail={detail} /> : <FeedFrame key={tab} detail={detail} platform={tab} />}
+      {tab === "moodboard" ? <MoodboardView detail={detail} /> : tab === "gethookd" ? <GetHookdFeed key={detail.summary.key} detail={detail} /> : <FeedFrame key={tab} detail={detail} platform={tab} />}
     </>
   );
 }

@@ -16,6 +16,7 @@ import { randomUUID } from "node:crypto";
 import { copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import type {
+  GetHookdAdSignals,
   ItemAnalysis,
   LibraryItem,
   LibraryScrape,
@@ -45,6 +46,7 @@ export const MAX_PAGE = 200;
 export type MediaVariant = "thumb" | "media" | "proxy";
 
 export interface ItemRow {
+  raw_json: string | null;
   id: string;
   platform: Platform;
   media: "image" | "video";
@@ -79,6 +81,7 @@ export interface ItemRow {
 }
 
 export interface ScrapeRow {
+  credits_used: number | null;
   id: string;
   platform: Platform;
   query: string;
@@ -134,7 +137,7 @@ export interface ScrapeSpec {
   state?: ScrapeState;
 }
 
-export type ScrapePatch = Partial<Pick<ScrapeRow, "state" | "cost_usd" | "run_id" | "dataset_id" | "read_offset" | "error" | "finished_at" | "job_id">>;
+export type ScrapePatch = Partial<Pick<ScrapeRow, "state" | "credits_used" | "cost_usd" | "run_id" | "dataset_id" | "read_offset" | "error" | "finished_at" | "job_id">>;
 
 export interface FilesPatch {
   thumb_file?: string | null;
@@ -216,6 +219,7 @@ export function toWireItem(row: ItemRow, savedIn: SavedIn[] = []): LibraryItem {
   return {
     id: row.id,
     platform: row.platform,
+    ...(row.platform === "gethookd" ? { ad: parseJson<GetHookdAdSignals>(row.raw_json) ?? undefined } : {}),
     media: row.media,
     canonical_url: row.canonical_url,
     author: row.author,
@@ -257,6 +261,7 @@ export function toWireScrape(row: ScrapeRow): LibraryScrape {
     state: row.state,
     requested: row.requested,
     found: row.found,
+    credits_used: row.credits_used,
     estimate_usd: row.estimate_usd,
     cost_usd: row.cost_usd,
     error: row.error,
@@ -380,7 +385,7 @@ export function createLibrary(db: Database, options: LibraryOptions = {}): Libra
           scores?.outlier_score ?? null,
           scores?.creator_lift ?? null,
           scores?.engagement_rate ?? null,
-          item.media === "video" && item.author_followers === null ? 1 : 0,
+          item.metrics && item.author_followers === null ? 1 : 0,
           item.thumb_url,
           item.media_url,
           JSON.stringify(item.raw),

@@ -72,7 +72,7 @@ export function ResultTabs({
             role="tab"
             aria-selected={selected === s.id}
             className={`result-tab is-${s.state}`}
-            title={`${s.state === "imported" ? "Imported" : s.state === "running" ? "Scraping now" : s.state === "failed" ? "Failed" : `Scraped${s.cost_usd !== null ? ` for ${usd(s.cost_usd)}` : ""}`} · ${s.found} found`}
+            title={s.platform === "gethookd" ? s.found + " ads · " + (s.credits_used ?? "unreported") + " credits" : `${s.state === "imported" ? "Imported" : s.state === "running" ? "Scraping now" : s.state === "failed" ? "Failed" : `Scraped${s.cost_usd !== null ? ` for ${usd(s.cost_usd)}` : ""}`} · ${s.found} found`}
             onClick={() => onSelect(s.id)}
           >
             <Icon name={s.state === "running" ? "clock" : s.state === "failed" ? "x" : "search"} className={s.state === "running" ? "spin-slow" : undefined} />

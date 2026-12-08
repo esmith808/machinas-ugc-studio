@@ -16,7 +16,7 @@ export async function listModelsRoute({ url, app }: RouteContext): Promise<Respo
   try {
     models = await app.vidlab.models(kind as ModelKind);
   } catch (err) {
-    throw new HttpError(502, `VidLab's model list could not be read: ${err instanceof Error ? err.message : String(err)}`);
+    throw new HttpError(502, `The provider's model list could not be read: ${err instanceof Error ? err.message : String(err)}`);
   }
   const preferred = DEFAULT_MODELS[kind as ModelKind];
   const body: CatalogResponse = {

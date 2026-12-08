@@ -2,12 +2,11 @@
 
 # Machina's UGC Studio
 
-**Open-source AI UGC production studio + 4 agent skills.**  
+**Local AI UGC production with GetHookd research and Kie.ai generation.**
 Scrape winning ads, tear down what converts, generate original hyper-realistic creators, write direct-response scripts, lock `@audio` clip consistency, and cut organic 9:16 ads — all local-first on your machine.
 
 <p>
   <a href="https://guides.weeklyaiops.com/ai-ugc/"><img src="https://img.shields.io/badge/Companion_Guide-guides.weeklyaiops.com-F93332?style=for-the-badge" alt="Companion Guide" /></a>
-  <a href="https://vidlab.ai/?ref=machina"><img src="https://img.shields.io/badge/VidLab-100_Free_Generations-111111?style=for-the-badge" alt="VidLab 100 Free Generations" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-444444?style=for-the-badge" alt="MIT License" /></a>
 </p>
 
@@ -24,54 +23,45 @@ Scrape winning ads, tear down what converts, generate original hyper-realistic c
 Everything from the full walkthrough merged into **one repository**:
 
 1. **The Visual Studio Dashboard** (`apps/studio` + `src/`) — Local-first React 19 + Bun + SQLite + FFmpeg app (`http://127.0.0.1:7777`) covering all 6 production stages: **Research → Script → Images → Clips → Audio → Montage**.
-2. **4 Open-Source Agent Skills** (`skills/`) — Drop straight into **Google Antigravity**, **Claude Code**, **Codex**, or any agent that reads `SKILL.md`:
+2. **Upstream production skills** (`skills/`) — Drop straight into **Google Antigravity**, **Claude Code**, **Codex**, or any agent that reads `SKILL.md`:
    - [`skills/ugc-teardown`](skills/ugc-teardown/SKILL.md) — Native vision + audio ad teardown cards
    - [`skills/ugc-ref-prompt`](skills/ugc-ref-prompt/SKILL.md) — Reference pins → original hyper-realistic text-only prompts
    - [`skills/ugc-scriptwriter`](skills/ugc-scriptwriter/SKILL.md) — Direct-response UGC hooks, story spines, proof rules & testing matrices
    - [`skills/ugc-montage`](skills/ugc-montage/SKILL.md) — Competitor pacing analysis, dead-air trimming, `-14 LUFS` mastering & native captions
 
-Your API keys stay in your own local `.env`. Zero cloud lock-in.
+The backend reads provider keys locally. Project media and the database stay on disk. Generation, analysis and research send the selected inputs to their configured providers.
 
 ---
 
-## Quick Start
+## Run the fork
 
-### Option 1 — One-Prompt Agent Setup (Recommended)
+From the folder containing `compose.yaml`, run:
 
-Paste this directly into **Google Antigravity (Gemini 4 Neon)**, **Claude Code**, or **Codex**:
-
-```text
-Clone https://github.com/machina-exm/machinas-ugc-studio into ./machinas-ugc-studio, install the 4 skills from ./skills/, verify Bun, Python 3, and ffmpeg are installed, copy .env.example to .env, walk me through adding my VIDLAB_API_KEY and APIFY_TOKEN safely (never print secrets in chat), run `bun run setup`, and launch the Studio UI with `bun run dev`.
+```sh
+# First run on a new machine
+test -f .env || (umask 077 && cp .env.example .env)
+docker compose up --build -d
 ```
 
-### Option 2 — Install All 4 Skills via CLI
+Open [UGC Studio](http://127.0.0.1:7777), click **New project** and open **Research**. Set `KIE_API_KEY` in the local `.env` for generation, and `GETHOOKD_API_KEY` with Explore Read scope for in-app paid-ad searches. Run `docker compose up -d` after editing the file so Docker reloads the environment. To use connected GetHookd MCP results directly, choose **GetHookd** in Research and import the returned ads. Apify and ElevenLabs keys enable their optional features.
 
-```bash
-npx skills@latest add machina-exm/machinas-ugc-studio
+`docker compose ps` shows health. `docker compose logs --tail=60 studio` shows startup messages. Stop with `docker compose stop`, then resume with `docker compose start`. Edited projects, SQLite and reference media live in `projects/`, `data/` and `library/` on the host. Whisper downloads its model on first transcription and caches it in a Docker volume. The dashboard binds to your computer's loopback address.
+
+For a native run, install Bun, FFmpeg/ffprobe and Python, then run `bun run setup` and `bun run start`. Using npm, the equivalents are `npx --yes --package=bun -- bun run setup` and `npx --yes --package=bun -- bun run start`. Full captioned montage also uses local Whisper, Node, Chrome/Chromium and Playwright. Use one Studio instance per data directory.
+
+### Kie and GetHookd in Codex
+
+The [Studio skill](skills/ugc-studio/SKILL.md) covers GetHookd imports and the choice between a Studio generation job and a standalone Kie MCP job. The browser dashboard calls provider HTTPS APIs directly. Both routes use the same accounts.
+
+For a fresh Codex installation with Node 22+, install Kie's official local MCP server and register the launcher from this checkout:
+
+```sh
+mkdir -p ~/.kie
+curl -fsSL https://kie.ai/cli/kie-cli.mjs -o ~/.kie/kie-cli.mjs
+codex mcp add kie -- "$(command -v node)" "$PWD/scripts/kie-mcp.mjs"
 ```
 
-And install the official VidLab skill:
-
-```bash
-npx skills add https://vidlab.ai -g -y
-```
-
-### Option 3 — Manual Studio Setup
-
-**Prerequisites:** [Bun](https://bun.sh) `1.2+` · `ffmpeg` & `ffprobe` (`brew install ffmpeg`) · Python `3.9+` *(optional: `mlx_whisper` or `whisper` for word-level caption sync)*
-
-```bash
-git clone https://github.com/machina-exm/machinas-ugc-studio.git
-cd machinas-ugc-studio
-cp .env.example .env
-# Add VIDLAB_API_KEY and APIFY_TOKEN to .env
-bun run setup
-bun run dev
-```
-
-Open **http://127.0.0.1:7777**, click **+ New project**, and start scraping inspiration.
-
----
+The launcher reads `KIE_API_KEY` from the environment or this checkout's `.env`. Public model specifications and pricing work before adding a key. For GetHookd, use the existing connected MCP or follow the [GetHookd setup guide](https://www.gethookd.ai/mcp/setup-guide/). To install the Studio skill on another Mac, run `mkdir -p ~/.codex/skills && ln -s "$PWD/skills/ugc-studio" ~/.codex/skills/ugc-studio` from the checkout. [Kie MCP documentation](https://kie.ai/cli)
 
 ## Inside the Studio Dashboard
 
@@ -80,13 +70,13 @@ Manage every brand campaign, track progress across all 6 pipeline stages, and pr
 
 <img src="docs/screenshots/projects.jpg" alt="Machina's UGC Studio — Projects Home" width="100%" />
 
-### 2. Research & Outlier Discovery (TikTok, Instagram, Pinterest)
-Scrape live niche hashtags and profiles via Apify, browse reference videos with sound and engagement metrics, run Gemini vision teardowns, and pin winners to your moodboard dock.
+### 2. Research and discovery
+Import paid Meta ads via GetHookd or scrape organic hashtags and profiles via Apify, browse reference videos with sound and engagement metrics, run Gemini vision teardowns, and pin winners to your moodboard dock.
 
 <img src="docs/screenshots/research.jpg" alt="Machina's UGC Studio — Research & Outliers Feed" width="100%" />
 
 ### 3. Clips, `@Audio1` Voice Lock & Model Bake-Offs
-Generate and compare video takes across `VidLab 1.5`, `Vidra 3.0` (up to 30s 4K), `Seedance 2.5`, and `Kling` — with locked `@Audio1`, character, product, and environment references plus live cost quotes.
+Generate HappyWan takes through Kie.ai. With the upstream VidLab provider selected, compare takes across `VidLab 1.5`, `Vidra 3.0` (up to 30s 4K), `Seedance 2.5`, and `Kling` — with locked `@Audio1`, character, product, and environment references plus live cost quotes.
 
 <img src="docs/screenshots/clips.jpg" alt="Machina's UGC Studio — Clips & Reference Locking" width="100%" />
 
@@ -113,7 +103,9 @@ Generate and compare video takes across `VidLab 1.5`, `Vidra 3.0` (up to 30s 4K)
 
 | Tool | Role in the Pipeline | Link |
 |---|---|---|
-| **VidLab** | Unified API & prepaid balance for `VidLab 1.5`, `Vidra 3.0` (30s 4K), `VidLab Image 1.5`, `MiniMax Speech 2.8`, and `Suno V6`. | [Try VidLab (100 free AI UGC generations)](https://vidlab.ai/?ref=machina) |
+| **Kie.ai** | Images, HappyWan clips, AI analysis and music. | [Kie API](https://docs.kie.ai/) |
+| **GetHookd** | Paid Meta ad research and imports. | [API](https://www.gethookd.ai/api/) |
+| **VidLab** | Unified API & prepaid balance for `VidLab 1.5`, `Vidra 3.0` (30s 4K), `VidLab Image 1.5`, `MiniMax Speech 2.8`, and `Suno V6`. | [Provider rates](https://vidlab.ai/pricing) |
 | **Apify** | Cloud scrapers & MCP server for TikTok hashtags/profiles, Instagram Reels, and Pinterest boards. | [apify.com](https://apify.com) |
 | **UGC Formats** | Free searchable library of winning UGC ads, hooks, formats, transcripts, and the Format Finder tool. | [ugcformats.com](https://www.ugcformats.com) |
 | **Google Antigravity** | Recommended agent workspace running **Gemini 4 Neon** (native video + audio vision). Works with [Claude Code](https://claude.com/product/claude-code) and Codex too. | [antigravity.google](https://antigravity.google) |

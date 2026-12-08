@@ -10,7 +10,7 @@ import { usd } from "../lib/format.ts";
 import { STEP_META } from "../lib/router.ts";
 import { capState, costsStore, useStore } from "../lib/store.ts";
 
-const PROVIDER_LABEL: Record<string, string> = { vidlab: "VidLab", apify: "Apify", local: "This machine" };
+const PROVIDER_LABEL: Record<string, string> = { vidlab: "VidLab", kie: "Kie.ai (estimated)", apify: "Apify", local: "This machine" };
 
 export interface CostLine {
   label: string;
@@ -74,11 +74,11 @@ function Lines({ title, lines }: { title: string; lines: CostLine[] }) {
 }
 
 /** What is left to spend at the provider: the number every Generate button draws on. */
-function BalanceRow({ balance }: { balance: Balance | null | undefined }) {
+function BalanceRow({ label, balance }: { label: string; balance: Balance | null | undefined }) {
   if (!balance) return null;
   return (
     <div className="cost-row cost-balance" title={balance.error ?? (balance.deposits_paused ? "VidLab is not taking top-ups right now" : undefined)}>
-      <span>VidLab balance</span>
+      <span>{label}</span>
       <span className="num">{balance.usd === null ? "unknown" : usd(balance.usd)}</span>
     </div>
   );
@@ -87,7 +87,8 @@ function BalanceRow({ balance }: { balance: Balance | null | undefined }) {
 function Breakdown({ costs }: { costs: Costs }) {
   return (
     <div className="cost-pop" role="group" aria-label="Spend">
-      <BalanceRow balance={costs.balances?.vidlab} />
+      <BalanceRow label="VidLab balance" balance={costs.balances?.vidlab} />
+      <BalanceRow label="Kie.ai credit value" balance={costs.balances?.kie} />
       <Meter label={costs.project ? "This project" : "All projects"} bucket={costs} cap={costs.project ? costs.caps.project_usd : 0} />
       <Meter label="Today" bucket={costs.today} cap={0} />
       <Meter label="Apify today" bucket={costs.apify_today} cap={costs.caps.apify_daily_usd} />

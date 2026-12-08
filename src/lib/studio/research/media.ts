@@ -6,6 +6,7 @@ import { existsSync, renameSync } from "node:fs";
 import { extname } from "node:path";
 import { buildProxy, probeMedia } from "../../studio-media.ts";
 import { downloadImage, downloadVideoWithFallback, grabFrame } from "./download.ts";
+import { downloadGetHookdImage, downloadGetHookdVideo } from "./gethookd-media.ts";
 import type { ItemRow, Library } from "./library.ts";
 
 const REFERER: Record<string, string> = {
@@ -15,14 +16,15 @@ const REFERER: Record<string, string> = {
 };
 
 /** Cache one item's cover. Returns true when the item has a cover on disk afterwards. */
-export async function cacheThumb(library: Library, id: string, signal?: AbortSignal, fetchImage: typeof downloadImage = downloadImage): Promise<boolean> {
+export async function cacheThumb(library: Library, id: string, signal?: AbortSignal, fetchImage?: typeof downloadImage): Promise<boolean> {
   const row = library.get(id);
   if (!row) return false;
   if (library.mediaPath(id, "thumb")) return true;
   if (!row.remote_thumb) return false;
   const target = library.fileFor(id, "thumb");
   try {
-    const written = await fetchImage(row.remote_thumb, target.abs.slice(0, -".jpg".length), { signal, referer: REFERER[row.platform] });
+    const readImage = fetchImage ?? (row.platform === "gethookd" ? downloadGetHookdImage : downloadImage);
+    const written = await readImage(row.remote_thumb, target.abs.slice(0, -".jpg".length), { signal, referer: REFERER[row.platform] });
     // Covers are served by name, so whatever the CDN sent is stored under the one `.jpg` name.
     if (written !== target.abs) renameSync(written, target.abs);
     library.setFiles(id, { thumb_file: target.rel });
@@ -68,7 +70,8 @@ export async function ensureMedia(
 ): Promise<ItemRow> {
   const row = library.get(id);
   if (!row) throw new Error(`Item not found: ${id}`);
-  const fetchers = { ...DEFAULT_FETCHERS, ...options.fetchers };
+  const defaults = row.platform === "gethookd" ? { image: downloadGetHookdImage, video: downloadGetHookdVideo } : DEFAULT_FETCHERS;
+  const fetchers: MediaFetchers = { ...defaults, ...options.fetchers };
   const progress = options.progress ?? (() => {});
 
   if (row.media === "image") {

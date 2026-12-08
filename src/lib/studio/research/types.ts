@@ -9,7 +9,7 @@ import type { ItemMedia, Platform } from "../../../../apps/studio/src/lib/contra
 
 export type { ItemMedia, Platform };
 
-export const PLATFORM_IDS: readonly Platform[] = ["pinterest", "tiktok", "ig"];
+export const PLATFORM_IDS: readonly Platform[] = ["pinterest", "tiktok", "ig", "gethookd"];
 
 export interface ItemMetrics {
   views: number;
@@ -78,7 +78,7 @@ export interface PlatformAdapter {
 }
 
 const NATIVE_ID_RE = /^[A-Za-z0-9_-]{1,96}$/;
-export const ITEM_ID_RE = /^(pinterest|tiktok|ig):[A-Za-z0-9_-]{1,96}$/;
+export const ITEM_ID_RE = /^(pinterest|tiktok|ig|gethookd):[A-Za-z0-9_-]{1,96}$/;
 
 /** `tiktok` + `7705…` → `tiktok:7705…`, or null when the native id cannot name a file. */
 export function itemId(platform: Platform, nativeId: string | null | undefined): string | null {

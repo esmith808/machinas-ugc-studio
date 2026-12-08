@@ -8,12 +8,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PLATFORM_ICON } from "../../components/glyphs.ts";
 import { Icon } from "../../components/Icon.tsx";
 import { PriceButton } from "../../components/PriceButton.tsx";
-import { PLATFORMS, type Brief, type JobSpecBody, type Platform } from "../../lib/contract.ts";
+import { ORGANIC_PLATFORMS as PLATFORMS, type Brief, type JobSpecBody, type Platform } from "../../lib/contract.ts";
 import { PLATFORM_LABEL } from "../../lib/format.ts";
 
 export const MAX_QUERIES = 8;
 const MAX_QUERY_CHARS = 120;
-const COUNTS = [20, 40, 60, 100] as const;
+const COUNTS = [10, 20, 40, 60, 100] as const;
 
 /** Text typed or pasted → clean queries: split on commas and newlines, trimmed, no repeats. */
 export function splitQueries(text: string, existing: readonly string[] = []): string[] {

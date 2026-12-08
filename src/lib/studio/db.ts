@@ -151,6 +151,51 @@ const MIGRATIONS: readonly string[] = [
     uploaded_at TEXT NOT NULL
   );
   `,
+  // Rebuild the CHECK constraint and preserve existing items and scrape memberships.
+  `
+  CREATE TABLE items_next (
+    id               TEXT PRIMARY KEY,
+    platform         TEXT NOT NULL CHECK (platform IN ('pinterest','tiktok','ig','gethookd')),
+    media            TEXT NOT NULL CHECK (media IN ('image','video')),
+    canonical_url    TEXT NOT NULL,
+    author           TEXT,
+    author_followers INTEGER,
+    title            TEXT,
+    caption          TEXT,
+    source_domain    TEXT,
+    published_at     TEXT,
+    width            INTEGER,
+    height           INTEGER,
+    duration_s       REAL,
+    views            INTEGER,
+    likes            INTEGER,
+    comments         INTEGER,
+    shares           INTEGER,
+    saves            INTEGER,
+    outlier_score    REAL,
+    creator_lift     REAL,
+    engagement_rate  REAL,
+    lift_estimated   INTEGER NOT NULL DEFAULT 0,
+    remote_thumb     TEXT,
+    remote_media     TEXT,
+    thumb_file       TEXT,
+    media_file       TEXT,
+    proxy_file       TEXT,
+    transcript       TEXT,
+    analysis         TEXT,
+    raw_json         TEXT,
+    first_seen_at    TEXT NOT NULL,
+    last_seen_at     TEXT NOT NULL
+  );
+  INSERT INTO items_next SELECT * FROM items;
+  CREATE TEMP TABLE keep_scrape_items AS SELECT * FROM scrape_items;
+  DROP TABLE items;
+  ALTER TABLE items_next RENAME TO items;
+  CREATE INDEX items_by_platform ON items (platform, outlier_score);
+  INSERT INTO scrape_items SELECT * FROM keep_scrape_items;
+  DROP TABLE keep_scrape_items;
+  ALTER TABLE scrapes ADD COLUMN credits_used REAL;
+  `,
 ];
 
 export const STUDIO_DB_VERSION = MIGRATIONS.length;

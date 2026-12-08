@@ -66,10 +66,10 @@ export type StudioBoard = (typeof STUDIO_BOARDS)[number];
 export const STUDIO_REFERENCE_KINDS = ["video", "image"] as const;
 export type StudioReferenceKind = (typeof STUDIO_REFERENCE_KINDS)[number];
 
-export const STUDIO_PLATFORMS = ["pinterest", "tiktok", "ig"] as const;
+export const STUDIO_PLATFORMS = ["pinterest", "tiktok", "ig", "gethookd"] as const;
 export type StudioPlatform = (typeof STUDIO_PLATFORMS)[number];
 
-export const STUDIO_PROVIDERS = ["vidlab", "higgsfield"] as const;
+export const STUDIO_PROVIDERS = ["vidlab", "higgsfield", "kie"] as const;
 export type StudioProvider = (typeof STUDIO_PROVIDERS)[number];
 
 export const STUDIO_CAPTION_PRESETS = ["tiktok-native", "tiktok-highlight"] as const;
@@ -479,6 +479,7 @@ export function platformOfUrl(url: string | null | undefined): StudioPlatform | 
   } catch {
     return null;
   }
+  if (host === "app.gethookd.ai") return "gethookd";
   if (host === "tiktok.com" || host.endsWith(".tiktok.com")) return "tiktok";
   if (host === "instagram.com" || host.endsWith(".instagram.com")) return "ig";
   if (host === "pin.it" || host === "pinterest.com" || /(^|\.)pinterest\.[a-z.]+$/.test(host)) return "pinterest";

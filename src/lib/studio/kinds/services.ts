@@ -5,6 +5,7 @@ import type { JobRunner } from "../jobs.ts";
 import type { Ledger } from "../ledger.ts";
 import type { ApifyClient } from "../providers/apify.ts";
 import type { AssistClient } from "../providers/assist.ts";
+import { ITEM_ID_RE } from "../research/types.ts";
 import type { Library } from "../research/library.ts";
 import type { MediaFetchers } from "../research/media.ts";
 import type { Transcriber } from "../research/transcribe.ts";
@@ -35,7 +36,7 @@ export function announceItem(services: Pick<ResearchServices, "bus">, itemId: st
 export function parseItemInput(input: Record<string, unknown>): { item_id: string } {
   const extra = Object.keys(input).filter((k) => k !== "item_id");
   if (extra.length) throw new Error(`Unknown field(s): ${extra.join(", ")}`);
-  if (typeof input.item_id !== "string" || !/^(pinterest|tiktok|ig):[A-Za-z0-9_-]{1,96}$/.test(input.item_id)) {
+  if (typeof input.item_id !== "string" || !ITEM_ID_RE.test(input.item_id)) {
     throw new Error("item_id must be a library item id such as tiktok:7705019632087846158");
   }
   return { item_id: input.item_id };

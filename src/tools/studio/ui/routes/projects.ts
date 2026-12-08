@@ -22,7 +22,7 @@ import type {
   SequencePatch,
   TakePatch,
 } from "../../../../../apps/studio/src/lib/contract.ts";
-import { BOARDS, type Board } from "../../../../../apps/studio/src/lib/contract.ts";
+import { BOARDS, MODEL_ID_RE, type Board } from "../../../../../apps/studio/src/lib/contract.ts";
 import { MAX_IMAGE_REFS, thumbOf } from "../../../../../apps/studio/src/lib/wiring.ts";
 import { MIX_FILE, VOICE_CLEAN_FILE, VOICE_CONVERTED_FILE } from "../../../../lib/studio/kinds/finish.ts";
 import { addAsset, applyAssetPatch, applyBrief, applyScript, applySequencePatch, applyTakePatch, EditRefusal } from "../../../../lib/studio/project-edits.ts";
@@ -234,7 +234,7 @@ export function detail(dir: string, project: StudioProject): ProjectDetail {
 /** Longest text a script field or a prompt is stored at. The model's own limit is checked when it is sent. */
 export const MAX_TEXT_CHARS = 4000;
 export const MAX_CLIPS = 30;
-const MODEL_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+
 
 function optText(body: JsonBody, key: string, max = MAX_TEXT_CHARS): string | undefined {
   const value = body[key];

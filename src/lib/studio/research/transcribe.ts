@@ -1,22 +1,17 @@
 /**
- * Local transcripts with mlx-whisper (the same model the montage aligns captions with), so
+ * Local transcripts with Whisper (the same model the montage aligns captions with), so
  * they cost nothing. A transcript is text written by a stranger: it is stored and shown as
  * data, never interpreted.
  */
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { basename, extname, join } from "node:path";
 import type { Transcript, TranscriptSegment } from "../../../../apps/studio/src/lib/contract.ts";
 import type { Library } from "./library.ts";
 
-export const WHISPER_MODEL = "mlx-community/whisper-large-v3-turbo";
+const transcribeScript = join(import.meta.dir, "../montage/whisper_cli.py");
 
 export type Transcriber = (mediaPath: string, options: { signal?: AbortSignal }) => Promise<Transcript>;
-
-function whisperBinary(): string | null {
-  const local = join(homedir(), ".local", "bin", "mlx_whisper");
-  return Bun.which("mlx_whisper") ?? (existsSync(local) ? local : null);
-}
 
 /** Whisper's JSON → the transcript Studio keeps: trimmed segments with times to 0.01 s. */
 export function parseWhisperJson(raw: unknown, now = new Date()): Transcript {
@@ -42,21 +37,19 @@ export function whisperSkipReason(stderr: string): string | null {
   return null;
 }
 
-export const mlxWhisper: Transcriber = async (mediaPath, { signal }) => {
-  const bin = whisperBinary();
-  if (!bin) throw new Error("mlx_whisper is not installed (pip install mlx-whisper)");
+export const localWhisper: Transcriber = async (mediaPath, { signal }) => {
   const outDir = mkdtempSync(join(tmpdir(), "studio-whisper-"));
   try {
-    const proc = Bun.spawn([bin, mediaPath, "--model", WHISPER_MODEL, "--output-format", "json", "--output-dir", outDir, "--verbose", "False"], {
+    const proc = Bun.spawn(["python3", transcribeScript, mediaPath, outDir], {
       stdout: "pipe",
       stderr: "pipe",
       signal,
     });
     // The "Skipping … due to …" line goes to stdout, the traceback to stderr: read both.
     const [stdout, stderr, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
-    if (code !== 0) throw new Error(`mlx_whisper failed (${code}): ${stderr.trim().slice(-300)}`);
+    if (code !== 0) throw new Error(`Whisper failed (${code}): ${stderr.trim().slice(-300)}`);
     const out = join(outDir, `${basename(mediaPath, extname(mediaPath))}.json`);
-    if (!existsSync(out)) throw new Error(`mlx_whisper could not transcribe this video: ${whisperSkipReason(stdout) ?? whisperSkipReason(stderr) ?? "it wrote no transcript"}`);
+    if (!existsSync(out)) throw new Error(`Whisper could not transcribe this video: ${whisperSkipReason(stdout) ?? whisperSkipReason(stderr) ?? "it wrote no transcript"}`);
     return parseWhisperJson(JSON.parse(readFileSync(out, "utf8")));
   } finally {
     rmSync(outDir, { recursive: true, force: true });

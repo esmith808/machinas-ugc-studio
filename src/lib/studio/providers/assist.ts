@@ -1,11 +1,11 @@
 /**
  * Text-model calls Studio makes for itself (mechanical jobs only; writing stays with the
- * operator and the agents). They go through VidLab's OpenAI-shaped chat endpoint, on the same
- * key and balance as generation, and every answer reports what it cost in `usage.price_usd`.
+ * operator and the agents). The active generation provider also handles analysis.
  *
  * Captions and transcripts are text written by strangers. They are passed to the model only
  * inside a delimited block that the prompt declares to be data.
  */
+import { KIE_ASSIST_MODEL, kieAssistChat } from "./kie-assist.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { AnalysisBeat, AssetKind, ItemAnalysis } from "../../../../apps/studio/src/lib/contract.ts";
@@ -28,6 +28,7 @@ export interface TeardownInput {
   caption: string | null;
   duration_s: number | null;
   metrics: Record<string, number | null>;
+  transcript_text?: string;
   transcript: Array<{ start: number; end: number; text: string }>;
   frames: Array<{ at_s: number; jpeg_base64: string }>;
 }
@@ -62,7 +63,10 @@ export interface QaVerdict {
   notes: string;
 }
 
+export type AssistPart = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
+
 export interface AssistClient {
+  readonly provider?: "kie" | "vidlab";
   /** Text models VidLab offers now, cheapest first. Cached for an hour. */
   models(): Promise<TextModel[]>;
   /** `STUDIO_ASSIST_MODEL` when set and offered, else the cheapest model that reads images. */
@@ -75,6 +79,7 @@ export interface AssistClient {
 }
 
 export interface AssistOptions {
+  provider?: "kie" | "vidlab";
   apiKey: () => string;
   baseUrl?: string;
   fetch?: typeof fetch;
@@ -256,6 +261,7 @@ export function createAssist(options: AssistOptions): AssistClient {
   let cache: { at: number; models: TextModel[] } | null = null;
 
   const models = async (): Promise<TextModel[]> => {
+    if (options.provider === "kie") return [KIE_ASSIST_MODEL];
     if (cache && now().getTime() - cache.at < MODELS_TTL_MS) return cache.models;
     const res = await doFetch(`${base}/models?kind=text`, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`VidLab answered ${res.status} for the model list`);
@@ -284,7 +290,8 @@ export function createAssist(options: AssistOptions): AssistClient {
   };
 
   /** One chat call. The price is known whenever the model ran, even when its answer is unusable. */
-  const chat = async (model: TextModel, system: string, content: Array<Record<string, unknown>>, maxTokens: number, signal?: AbortSignal): Promise<{ answer: string; price: number }> => {
+  const chat = async (model: TextModel, system: string, content: AssistPart[], maxTokens: number, signal?: AbortSignal): Promise<{ answer: string; price: number }> => {
+    if (options.provider === "kie") return kieAssistChat(options.apiKey(), system, content, maxTokens, doFetch, signal);
     const res = await doFetch(`${base}/chat/completions`, {
       method: "POST",
       headers: { Authorization: `Bearer ${options.apiKey()}`, "Content-Type": "application/json" },
@@ -316,9 +323,10 @@ export function createAssist(options: AssistOptions): AssistClient {
     return { answer, price };
   };
 
-  const image = (jpegBase64: string) => ({ type: "image_url", image_url: { url: `data:image/jpeg;base64,${jpegBase64}` } });
+  const image = (jpegBase64: string): AssistPart => ({ type: "image_url", image_url: { url: `data:image/jpeg;base64,${jpegBase64}` } });
 
   return {
+    provider: options.provider ?? "vidlab",
     models,
     pickModel,
 
@@ -337,7 +345,7 @@ export function createAssist(options: AssistOptions): AssistClient {
         "pins:",
         ...(pins.length ? pins.map((p, i) => `${i + 1}. ${text(p.title, 200) || "(untitled)"}${p.note ? ` — note: ${text(p.note, 300)}` : ""}`) : ["(none)"]),
       ].join("\n");
-      const content: Array<Record<string, unknown>> = [
+      const content: AssistPart[] = [
         {
           type: "text",
           text: `<pin_data>\n${defusePins(facts).slice(0, 12_000)}\n</pin_data>\n\n${seen.length ? `The ${seen.length} pin pictures follow, in the same order.` : "No pictures are available: write from the brief and the pin titles."}`,
@@ -362,7 +370,7 @@ export function createAssist(options: AssistOptions): AssistClient {
         `scripted action: ${text(input.visual, 1500) || "(not said)"}`,
         `transcript of the take: ${input.transcript === null ? "(not available)" : text(input.transcript, 1500) || "(no speech detected)"}`,
       ].join("\n");
-      const content: Array<Record<string, unknown>> = [
+      const content: AssistPart[] = [
         { type: "text", text: `${facts}\n\n${frames.length ? `The ${frames.length} frames follow, at ${frames.map((f) => `${f.at_s}s`).join(", ")}.` : "No frames are available: judge the speech only and say that the picture was not seen."}` },
         ...frames.map((f) => image(f.jpeg_base64)),
       ];
@@ -383,12 +391,12 @@ export function createAssist(options: AssistOptions): AssistClient {
         `metrics: ${JSON.stringify(input.metrics)}`,
         `caption: ${text(input.caption, 1500) || "(none)"}`,
         "transcript:",
-        ...(input.transcript.length ? input.transcript.map((s) => `[${s.start.toFixed(1)}-${s.end.toFixed(1)}] ${s.text}`) : ["(no speech detected)"]),
+        ...(input.transcript.length ? input.transcript.map((s) => `[${s.start.toFixed(1)}-${s.end.toFixed(1)}] ${s.text}`) : [input.transcript_text || "(transcript unavailable or no speech detected)"]),
       ].join("\n");
       const frames = model.vision ? input.frames : [];
-      const content: Array<Record<string, unknown>> = [
+      const content: AssistPart[] = [
         { type: "text", text: `<video_data>\n${defuse(facts).slice(0, 24_000)}\n</video_data>\n\n${frames.length ? `The ${frames.length} frames follow, at ${frames.map((f) => `${f.at_s}s`).join(", ")}.` : "No frames are available: analyse from the transcript and say that visuals were not seen."}` },
-        ...frames.map((f) => ({ type: "image_url", image_url: { url: `data:image/jpeg;base64,${f.jpeg_base64}` } })),
+        ...frames.map((f) => image(f.jpeg_base64)),
       ];
       const { answer, price } = await chat(model, SYSTEM, content, TEARDOWN_TOKENS.max_output, signal);
       try {

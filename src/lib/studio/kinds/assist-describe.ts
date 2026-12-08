@@ -36,7 +36,7 @@ export function createAssistDescribeKind(services: GenerateServices): JobKind<As
   return {
     kind: "assist.describe",
     step: "images",
-    lane: "vidlab",
+    lane: services.assist.provider ?? "vidlab",
 
     parse(input) {
       onlyFields(input, ["asset_id", "ref_ids"]);

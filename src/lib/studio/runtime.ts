@@ -21,11 +21,12 @@ import { localMediaTools, type MediaTools } from "./media-tools.ts";
 import { createPythonMontage, type MontageEngine } from "./montage/engine.ts";
 import { type ApifyClient, createApifyClient, resolveApifyToken } from "./providers/apify.ts";
 import { type AssistClient, createAssist, resolveVidlabKey } from "./providers/assist.ts";
+import { createGenerationProvider, generationProvider, resolveKieKey } from "./providers/generation-provider.ts";
 import { createElevenLabs, type ElevenLabsClient, resolveCreditRate, resolveElevenLabsKey } from "./providers/elevenlabs.ts";
-import { createVidlab, type VidlabClient } from "./providers/vidlab.ts";
+import { type VidlabClient } from "./providers/vidlab.ts";
 import { createLibrary, type Library } from "./research/library.ts";
 import type { MediaFetchers } from "./research/media.ts";
-import { mlxWhisper, type Transcriber } from "./research/transcribe.ts";
+import { localWhisper, type Transcriber } from "./research/transcribe.ts";
 
 export interface StudioRuntimeOptions {
   /** Jobs, ledger and library index. Defaults to an in-memory database. */
@@ -88,10 +89,11 @@ export function createStudioRuntime(options: StudioRuntimeOptions = {}): StudioR
   const library = createLibrary(db, { mediaDir: options.libraryDir ?? (dbPath === MEMORY_DB ? join(tmpdir(), `machina-studio-library-${process.pid}`) : undefined) });
 
   let runner: JobRunner | null = null;
-  const assist = options.assist ?? createAssist({ apiKey: resolveVidlabKey });
-  const transcriber = options.transcriber ?? mlxWhisper;
+  const provider = generationProvider();
+  const assist = options.assist ?? createAssist({ provider, apiKey: provider === "kie" ? resolveKieKey : resolveVidlabKey });
+  const transcriber = options.transcriber ?? localWhisper;
   // The upload cache lives in this database, so a hero is sent to VidLab once per content.
-  const vidlab = typeof options.vidlab === "function" ? options.vidlab(db) : (options.vidlab ?? createVidlab({ apiKey: resolveVidlabKey, db }));
+  const vidlab = typeof options.vidlab === "function" ? options.vidlab(db) : (options.vidlab ?? createGenerationProvider(db));
   const generate: GenerateServices = { db, bus, projectsDir, vidlab, assist, transcriber, media: options.media ?? localMediaTools, runner: () => runner };
   // Voice samples are a cache like the library's media, and live beside it.
   const previewDir = join(library.mediaDir, "voices");

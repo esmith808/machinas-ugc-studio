@@ -7,7 +7,7 @@ music track and `edit.*`. Nothing about a project lives in this file.
 
 Stages (each caches into edit/work/ and records a hash of its inputs in edit/work/build.json;
 a stage whose inputs did not change is skipped):
-  1. words     mlx-whisper word timestamps, aligned onto the canonical caption text
+  1. words     local Whisper word timestamps, aligned onto the canonical caption text
   2. cuts      speech onset/offset per take -> frame-snapped in/out points
   3. timeline  caption chunks + overlay events on the final timeline -> work/timeline.json
   4. overlay   headless Chrome renders the overlay template frame by frame -> transparent PNGs
@@ -26,7 +26,7 @@ Usage:
       --adopt        record the current inputs as what the files on disk were built from
       --engine <n>   refuse to run unless this is engine <n> (the per-project shim pins it)
 
-Python standard library, ffmpeg/ffprobe, mlx_whisper, node + headless Chrome.
+Python standard library, ffmpeg/ffprobe, MLX Whisper or OpenAI Whisper, node + headless Chrome.
 """
 from __future__ import annotations
 
@@ -47,13 +47,18 @@ import unicodedata
 import wave
 from pathlib import Path
 
-ENGINE = "1"
 ENGINE_DIR = Path(__file__).resolve().parent
+# Project shims execute this engine with runpy, which retains the shim’s import path.
+sys.path.insert(0, str(ENGINE_DIR))
+from whisper_cli import MLX_MODEL, whisper_command, whisper_settings
+
+ENGINE = "1"
 STAGES = ["words", "cuts", "timeline", "overlay", "audio", "video", "proxy", "verify"]
 
 FPS = 30
 SIZES = {"9:16": (1080, 1920)}
-WHISPER_MODEL = "mlx-community/whisper-large-v3-turbo"
+_, WHISPER_IS_MLX, WHISPER_MODEL = whisper_settings(montage=True)
+WHISPER_CACHE_ID = WHISPER_MODEL if WHISPER_IS_MLX else f"cpu:{WHISPER_MODEL}"
 STS_MODEL = "eleven_multilingual_sts_v2"
 ELEVENLABS_URL = "https://api.elevenlabs.io"
 BGM_FADE_IN, BGM_FADE_OUT = 0.6, 1.6
@@ -361,10 +366,10 @@ class Build:
             cap = self.captions
             h: dict[str, str] = {}
             takes = [(c["id"], self.sha(c["src"])) for c in self.clips]
-            h["words"] = digest("words.1", WHISPER_MODEL, takes, [c["lines"] or c["script"] for c in self.clips])
+            h["words"] = digest("words.1", WHISPER_CACHE_ID, takes, [c["lines"] or c["script"] for c in self.clips])
             # Cuts read the takes, never the caption text: rewording a caption must not move a
             # cut, or the voice (and a paid conversion of it) would go stale with it.
-            h["cuts"] = digest("cuts.1", WHISPER_MODEL, takes, ONSET_PAD, TAIL_PAD,
+            h["cuts"] = digest("cuts.1", WHISPER_CACHE_ID, takes, ONSET_PAD, TAIL_PAD,
                                [(c["in_"], c["out"], c["fps"]) for c in self.clips])
             events = self.overlay.get("events", []) if self.overlay.get("enabled") else []
             h["timeline"] = digest("timeline.1", h["words"], h["cuts"], self.w, self.h, FPS, cap["preset"], cap["max_words"],
@@ -453,20 +458,26 @@ def spoken(path: Path) -> list[dict]:
             for s in data["segments"] for w in s.get("words", [])]
 
 
+def transcript_key(b: Build, clip: dict) -> str:
+    file_hash = b.sha(clip["src"])
+    return file_hash if WHISPER_CACHE_ID == MLX_MODEL else digest(WHISPER_CACHE_ID, file_hash)
+
+
 def transcribe(b: Build, clip: dict, fresh: bool, index: dict) -> list[dict]:
     """Whisper word timings of one take, cached per take content."""
     out_dir = b.work / "words"
     out = out_dir / f"{clip['id']}.json"
-    sha = b.sha(clip["src"])
+    sha = transcript_key(b, clip)
     known = index.get(clip["id"])
     # A cache from before the index existed belongs to the winner it was made from.
-    usable = out.exists() and (known == sha or (known is None and not index.get("__indexed__")))
+    usable = out.exists() and (known == sha or (known is None and WHISPER_CACHE_ID == MLX_MODEL and not index.get("__indexed__")))
     if fresh or not usable:
         out_dir.mkdir(parents=True, exist_ok=True)
         wav = extract_wav(clip["src"], b.work / "audio" / f"{clip['id']}.wav")
-        run([tool("mlx_whisper", "STUDIO_MONTAGE_WHISPER"), "--model", WHISPER_MODEL, "--word-timestamps", "True",
-             "--language", "en", "--condition-on-previous-text", "False", "--output-format", "json",
-             "--output-dir", out_dir, wav])
+        try:
+            run(whisper_command(wav, out_dir, montage=True))
+        except FileNotFoundError as exc:
+            raise Fail(str(exc)) from exc
         if not out.exists():
             raise Fail(f"whisper wrote no transcript for {clip['id']}")
     index[clip["id"]] = sha
@@ -1001,7 +1012,7 @@ def adopt(b: Build) -> None:
     for c in b.clips:
         if not (b.work / "words" / f"{c['id']}.json").exists():
             raise Fail(f"Nothing to adopt: no transcript for {c['id']}")
-        index[c["id"]] = b.sha(c["src"])
+        index[c["id"]] = transcript_key(b, c)
     index["__indexed__"] = True
     write_json(index_path, index)
     if b.sts["enabled"] and b.converted().exists() and not (b.work / "voice_elevenlabs.json").exists():

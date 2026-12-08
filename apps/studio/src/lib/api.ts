@@ -10,6 +10,7 @@ import type {
   JobSpecBody,
   JobState,
   JobsResponse,
+  GetHookdImportResult,
   LibraryItemDetail,
   LibraryItemsResponse,
   LibraryScrapesResponse,
@@ -118,6 +119,8 @@ export const api = {
   cancelJob: (id: string) => send<{ job: Job }>("POST", `/api/jobs/${seg(id)}/cancel`),
   retryJob: (id: string) => send<{ job: Job }>("POST", `/api/jobs/${seg(id)}/retry`),
 
+  searchGetHookd: (body: { project: string; query: string; limit: number; platform?: string; format?: string }) => send<GetHookdImportResult>("POST", "/api/library/gethookd/search", body),
+  importGetHookd: (body: { project: string; query: string; ads: unknown }) => send<GetHookdImportResult>("POST", "/api/library/gethookd/import", body),
   libraryItems: (feed: FeedQuery) => request<LibraryItemsResponse>(`/api/library/items${query({ ...feed })}`),
   libraryItem: (id: string) => request<LibraryItemDetail>(`/api/library/items/${seg(id)}`),
   libraryScrapes: (project: string | null, platform: Platform) => request<LibraryScrapesResponse>(`/api/library/scrapes${query({ project, platform })}`),

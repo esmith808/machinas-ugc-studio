@@ -22,7 +22,7 @@ export function createAssistQaKind(services: GenerateServices): JobKind<AssistQa
   return {
     kind: "assist.qa",
     step: "clips",
-    lane: "vidlab",
+    lane: services.assist.provider ?? "vidlab",
 
     parse(input) {
       onlyFields(input, ["seq_id", "take_id"]);

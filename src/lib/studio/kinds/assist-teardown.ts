@@ -9,6 +9,7 @@
 import { JobFailure, type JobKind } from "../jobs.ts";
 import { AssistFailure, TEARDOWN_FRAMES, teardownEstimate } from "../providers/assist.ts";
 import { sampleFrames } from "../research/download.ts";
+import { toWireItem } from "../research/library.ts";
 import { ensureMedia } from "../research/media.ts";
 import { writeTeardowns } from "../research/references.ts";
 import { ensureTranscript } from "../research/transcribe.ts";
@@ -24,7 +25,7 @@ export function createAssistTeardownKind(services: ResearchServices): JobKind<{ 
   return {
     kind: "assist.teardown",
     step: "research",
-    lane: "vidlab",
+    lane: services.assist.provider ?? "vidlab",
 
     parse(input) {
       const parsed = parseItemInput(input);
@@ -52,6 +53,7 @@ export function createAssistTeardownKind(services: ResearchServices): JobKind<{ 
       const frames = playable ? await sampleFrames(playable, row.duration_s ?? 0, TEARDOWN_FRAMES) : [];
 
       progress(0.65, "Analysing");
+      const ad = row.platform === "gethookd" ? toWireItem(row).ad : null;
       let outcome;
       try {
         outcome = await assist.teardown(
@@ -60,8 +62,9 @@ export function createAssistTeardownKind(services: ResearchServices): JobKind<{ 
             author: row.author,
             caption: row.caption,
             duration_s: row.duration_s,
-            metrics: { views: row.views, likes: row.likes, comments: row.comments, shares: row.shares, saves: row.saves, followers: row.author_followers, lift: row.creator_lift },
+            metrics: ad ? { days_active: ad.days_active, used_count: ad.used_count } : { views: row.views, likes: row.likes, comments: row.comments, shares: row.shares, saves: row.saves, followers: row.author_followers, lift: row.creator_lift },
             transcript: transcript?.segments ?? [],
+            transcript_text: transcript?.text,
             frames,
           },
           { signal },

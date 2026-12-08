@@ -318,6 +318,7 @@ export interface ProjectSummary {
   counts: ProjectCounts;
   preview: { url: string; kind: "video" | "image" } | null;
   has_final: boolean;
+  named_export_count?: number;
 }
 
 export interface ProjectsResponse {

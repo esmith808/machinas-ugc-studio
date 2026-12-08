@@ -25,6 +25,7 @@ import type {
 import { BOARDS, MODEL_ID_RE, type Board } from "../../../../../apps/studio/src/lib/contract.ts";
 import { MAX_IMAGE_REFS, thumbOf } from "../../../../../apps/studio/src/lib/wiring.ts";
 import { MIX_FILE, VOICE_CLEAN_FILE, VOICE_CONVERTED_FILE } from "../../../../lib/studio/kinds/finish.ts";
+import { availableExportSize, readNamedExports } from "../../../../lib/studio/montage/exports.ts";
 import { addAsset, applyAssetPatch, applyBrief, applyScript, applySequencePatch, applyTakePatch, EditRefusal } from "../../../../lib/studio/project-edits.ts";
 import { ensureMedia } from "../../../../lib/studio/research/media.ts";
 import { patchReference, ReferenceFailure, removeReference, saveReference } from "../../../../lib/studio/research/references.ts";
@@ -122,6 +123,15 @@ export function summarize(projectDir: string, project: StudioProject): ProjectSu
     return null;
   };
 
+  let videos: ReturnType<typeof readNamedExports> = [];
+  try {
+    videos = readNamedExports(projectDir).filter(entry => availableExportSize(projectDir, entry.file) !== null);
+  } catch {
+    // The gallery reports manifest errors. Other parts of the project still open.
+  }
+  const hasMaster = Boolean(project.final.raw_file || project.final.upscaled_file);
+  const steps = deriveSteps(project);
+  if (videos.length && !hasMaster) steps.montage = { state: "done", detail: videos.length === 1 ? "1 finished video" : videos.length + " finished videos" };
   let preview: ProjectSummary["preview"] = null;
   const pickedTake = takes.find((t) => t.picked && t.status === "completed");
   const anyTake = takes.find((t) => t.status === "completed");
@@ -130,6 +140,7 @@ export function summarize(projectDir: string, project: StudioProject): ProjectSu
     proxyOf(project.final.raw_file),
     project.final.upscaled_file,
     project.final.raw_file,
+    videos[0]?.file,
     pickedTake?.proxy_file,
     pickedTake?.file,
     anyTake?.proxy_file,
@@ -158,8 +169,8 @@ export function summarize(projectDir: string, project: StudioProject): ProjectSu
     title: project.title,
     format: project.format,
     aspect_ratio: project.aspect_ratio,
-    phase: deriveProjectPhase(project),
-    steps: deriveSteps(project),
+    phase: videos.length && !hasMaster ? "assembled" : deriveProjectPhase(project),
+    steps,
     locked_video_model: project.locked_video_model ?? null,
     created_at: project.created_at,
     updated_at: project.updated_at,
@@ -175,7 +186,8 @@ export function summarize(projectDir: string, project: StudioProject): ProjectSu
       takes_in_flight: takes.filter((t) => t.status === "queued" || t.status === "running").length,
     },
     preview,
-    has_final: Boolean(project.final.raw_file || project.final.upscaled_file),
+    has_final: hasMaster || videos.length > 0,
+    named_export_count: videos.length,
   };
 }
 

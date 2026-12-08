@@ -79,6 +79,12 @@ test("a verified subset replaces only its own gallery entry and preserves its so
   expect(second.file).not.toBe(first.file);
   const entries = (await get()).exports;
   expect(entries.length).toBe(2);
+  await mutateProject(key, p => { p.final.raw_file = null; }, { projectsDir });
+  const summary = (await (await fetch(server.url + "/api/projects/" + key)).json()).summary;
+  expect(summary.steps.montage).toEqual({ state: "done", detail: "2 finished videos" });
+  expect(summary.has_final).toBe(true);
+  expect(summary.named_export_count).toBe(2);
+  expect(summary.preview.url).toBe(entries[0].url);
   const cut = entries.find((row: { id: string }) => row.id === "test");
   expect(cut.sequence_ids).toEqual(["S3", "S4"]);
   expect(await (await fetch(server.url + cut.url)).text()).toBe("new-render");

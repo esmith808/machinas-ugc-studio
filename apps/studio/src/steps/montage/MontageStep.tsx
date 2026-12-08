@@ -205,7 +205,7 @@ export default function MontageStep({ detail: d }: StepProps) {
           ) : shown === "final" ? (
             <FinalPlayer proxy={proxy} raw={raw} defaultVoiceProxy={defaultVoiceProxy} time={time} handle={handle} guides={guides} label={`${project.title} final cut`} />
           ) : (
-            <Empty icon="film" title="Nothing to play yet">
+            <Empty icon="film" title={exports.exports.length ? "Full-project preview" : "Nothing to play yet"}>
               <p>The preview appears once every clip has a winner and the first build has timed the captions.</p>
             </Empty>
           )}

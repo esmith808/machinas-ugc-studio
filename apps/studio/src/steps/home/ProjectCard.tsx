@@ -12,7 +12,8 @@ import { ago, aspectCss, mmss } from "../../lib/format.ts";
 import { firstOpenStep, hrefFor, linkClick, STEP_META } from "../../lib/router.ts";
 
 export function ProjectCard({ p }: { p: ProjectSummary }) {
-  const href = hrefFor({ key: p.key });
+  const count = p.named_export_count ?? 0;
+  const href = hrefFor({ key: p.key, step: count > 0 ? "montage" : null });
   const video = useRef<HTMLVideoElement>(null);
   /** Read from the cut itself once its metadata is in: the summary does not carry a length. */
   const [length, setLength] = useState<number | null>(null);
@@ -60,7 +61,7 @@ export function ProjectCard({ p }: { p: ProjectSummary }) {
           {p.has_final ? (
             <span className="pcard-flag is-final">
               <Icon name="checkCircle" />
-              Final cut
+              {count ? (count === 1 ? "1 finished video" : count + " finished videos") : "Final cut"}
             </span>
           ) : (
             <span className="pcard-flag">
